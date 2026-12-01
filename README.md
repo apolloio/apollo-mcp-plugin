@@ -159,15 +159,15 @@ Then:
 
 ### Option B — one-click install link
 
-Open this link on a machine with Cursor installed; it adds the `apollo` server to your Cursor MCP configuration:
+Open this link in a browser on a machine with Cursor installed. It opens Cursor and adds the `apollo` server to your Cursor MCP configuration:
 
-**[Install Apollo MCP in Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=apollo&config=eyJ1cmwiOiJodHRwczovL21jcC5hcG9sbG8uaW8vbWNwIn0=)**
+**[Install Apollo MCP in Cursor](https://cursor.com/en/install-mcp?name=apollo&config=eyJ1cmwiOiJodHRwczovL21jcC5hcG9sbG8uaW8vbWNwIn0=)**
 
 The link carries only the server URL (`https://mcp.apollo.io/mcp`, base64-encoded). Authenticate with Apollo.io when prompted.
 
 ### Option C — Cursor marketplace plugin
 
-Apollo is listed in the Cursor marketplace: <https://cursor.com/marketplace/apollo-io>. The plugin manifest (`.cursor-plugin/plugin.json`) points at the same remote endpoint (`.mcp.json`) and ships the workflow skills from `skills/`: `prospect`, `enrich-lead`, `sequence-load`, `analytics` and `gtm-strategist`. In Cursor they appear in the **Agent Decides** section and can be invoked with `/prospect`, `/enrich-lead`, and so on.
+Apollo is listed in the Cursor marketplace: <https://cursor.com/marketplace/apollo-io>. The plugin manifest (`.cursor-plugin/plugin.json`) points at the same remote endpoint (`.mcp.json`) and ships the workflow skills from `skills/`: `prospect`, `enrich-lead`, `sequence-load`, `analytics` and `gtm-strategist`. In Cursor, the first four appear in the **Agent Decides** section, so the agent can use them on its own, and you can also run them with `/prospect`, `/enrich-lead`, and so on. `gtm-strategist` runs only when you type `/gtm-strategist`.
 
 ---
 
