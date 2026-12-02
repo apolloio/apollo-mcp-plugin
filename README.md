@@ -136,6 +136,11 @@ Create a `.vscode/mcp.json` file in your workspace:
 
 ## Install in Cursor
 
+Cursor runs agents in two places, and each one has its own Apollo setup and sign-in:
+
+- **Local agents** run on your machine. Options A and B set up Apollo for local agents only.
+- **Cloud agents** run on Cursor's servers. This includes cloud agents you start from the Cursor app. They do not read `~/.cursor/mcp.json`, so they don't see a server added with Option A or B. To use Apollo in cloud agents, install the marketplace plugin (Option C).
+
 ### Option A — configuration file
 
 Add the remote Streamable HTTP endpoint to your Cursor MCP configuration (for example, `~/.cursor/mcp.json`, or the project-level `.cursor/mcp.json`):
