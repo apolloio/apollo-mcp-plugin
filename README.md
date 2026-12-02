@@ -89,9 +89,9 @@ The following capabilities are confirmed by the server tools and skills in this 
   - Cursor
   - Claude Code
   - Claude Desktop / Claude Cowork
-  - Codex CLI
   - Gemini CLI
   - Antigravity CLI
+  - Codex CLI
   - Other MCP clients (see [Generic MCP Client Configuration](#generic-mcp-client-configuration))
 - **No local runtime required.** The server is remote and hosted by Apollo.io — you do **not** need Node.js, Docker, or a local installation to use it. (The optional Claude Code / Cowork plugin installs workflow skills locally through your client's plugin system, but the MCP server itself remains remote.)
 
@@ -271,7 +271,7 @@ codex mcp login apollo
 
 A browser window opens for Apollo.io authentication. Approve the requested access, return to Codex, and the Apollo tools are available in the next turn. To confirm the server is registered, run `codex mcp list`.
 
-The `/apollo:*` workflow skills in this repository are packaged for Claude Code, Claude Cowork and Cursor; Codex does not load them today. The same workflows run in Codex as natural-language prompts, see [Usage Examples](#usage-examples).
+This repository does not ship a Codex plugin yet, so Codex does not load the `/apollo:*` workflow skills. The same workflows run in Codex as natural-language prompts; see [Usage Examples](#usage-examples).
 
 ---
 
