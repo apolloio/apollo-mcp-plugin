@@ -2,13 +2,22 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.apolloio/apollo-mcp",
   "title": "Apollo.io",
-  "description": "Prospect, enrich leads, and manage outreach sequences with Apollo.io.",
+  "description": "Prospect, enrich leads, load outreach sequences, and query sales analytics with Apollo.io.",
   "repository": {
     "url": "https://github.com/apolloio/apollo-mcp-plugin.git",
     "source": "github"
   },
-  "version": "0.1.1",
-  "websiteUrl": "https://www.apollo.io/",
+  "version": "0.1.2",
+  "websiteUrl": "https://docs.apollo.io/docs/apollo-mcp",
+  "icons": [
+    {
+      "src": "https://www.apollo.io/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    }
+  ],
   "remotes": [
     {
       "type": "streamable-http",

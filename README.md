@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.apolloio%2Fapollo--mcp-6E56CF.svg)](https://registry.modelcontextprotocol.io/)
-[![Version](https://img.shields.io/badge/version-0.1.1-informational.svg)](server.json)
+[![Version](https://img.shields.io/badge/version-0.1.2-informational.svg)](server.json)
 
 **Provider:** Official, first-party server built and maintained by [Apollo.io](https://www.apollo.io/).
 
@@ -99,7 +99,7 @@ The following capabilities are confirmed by the server tools and skills in this 
 
 ## Install in Visual Studio Code and GitHub Copilot
 
-The Apollo.io MCP server is published in the official Model Context Protocol Registry, but it is **not yet discoverable in the curated GitHub MCP Registry or the VS Code MCP gallery**. Until then, add it manually with the configuration below.
+The Apollo.io MCP server is listed in the [GitHub MCP Registry](https://github.com/mcp/apolloio/apollo-mcp). Install it from there, or add it manually with one of the options below.
 
 ### Option A — workspace configuration file
 
@@ -448,11 +448,11 @@ This server is published and **active** in the official [Model Context Protocol 
 | Field | Value |
 |---|---|
 | Registry name | `io.github.apolloio/apollo-mcp` |
-| Version | `0.1.1` |
+| Version | `0.1.2` |
 | Transport | Streamable HTTP |
 | Endpoint | `https://mcp.apollo.io/mcp` |
 
-> Publication in the official Model Context Protocol Registry is separate from the **curated GitHub MCP Registry** and the VS Code MCP gallery. Being active in the official registry does not automatically make the server discoverable in those curated catalogs.
+> The curated **GitHub MCP Registry** is separate from the official registry. Apollo is listed there as well: <https://github.com/mcp/apolloio/apollo-mcp>.
 
 ---
 
@@ -465,24 +465,26 @@ Repository layout:
 | Path | Purpose |
 |---|---|
 | `.mcp.json` | Remote MCP server definition (`apollo` → `https://mcp.apollo.io/mcp`). |
-| `server.json` | Official MCP Registry metadata (name, version, transport, endpoint). |
+| `server.json` | Official MCP Registry metadata (name, description, version, website, icon, transport, endpoint). |
 | `.claude-plugin/` | Claude Code / Cowork plugin and marketplace manifests. |
 | `.cursor-plugin/` | Cursor plugin manifest, declares `./skills` so Cursor loads the workflow skills. |
 | `gemini-extension.json` | Gemini CLI extension manifest. |
 | `.antigravity-plugin/`, `mcp_config.json` | Antigravity plugin manifest and its remote MCP server definition. |
 | `glama.json` | Glama MCP directory metadata. |
-| `skills/` | Workflow skills: `prospect`, `enrich-lead`, `sequence-load`, `analytics`. |
+| `skills/` | Workflow skills: `prospect`, `enrich-lead`, `sequence-load`, `analytics`, `gtm-strategist`. |
 | `.github/workflows/publish-mcp.yml` | CI that publishes `server.json` to the MCP Registry. |
 
 ### Validating `server.json`
 
 `server.json` follows the MCP server schema referenced at the top of the file. Publication is automated by the CI workflow (see below), which downloads the official `mcp-publisher` and runs `mcp-publisher publish`.
 
-There is no standalone `validate` command. To check `server.json` locally before pushing, run a dry-run publish with the official CLI:
+To check `server.json` locally before pushing, run the official CLI's `validate` command, which does not publish:
 
 ```bash
-mcp-publisher publish --dry-run
+mcp-publisher validate
 ```
+
+Do not run `mcp-publisher publish` locally to test the file. It has no dry-run mode and publishes to the live registry.
 
 Contributions are welcome via pull requests. Please keep version metadata consistent across `server.json`, `.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `gemini-extension.json`, and `.antigravity-plugin/plugin.json`.
 
@@ -490,7 +492,7 @@ Contributions are welcome via pull requests. Please keep version metadata consis
 
 ## Versioning and Releases
 
-- The server version is declared in **`server.json`** (`version: 0.1.1`) and mirrored in the plugin manifests (`.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `gemini-extension.json`, `.antigravity-plugin/plugin.json`).
+- The server version is declared in **`server.json`** (`version: 0.1.2`) and mirrored in the plugin manifests (`.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `gemini-extension.json`, `.antigravity-plugin/plugin.json`).
 - On every push to `main` that changes `server.json`, the [`publish-mcp.yml`](.github/workflows/publish-mcp.yml) workflow publishes the new version to the **official Model Context Protocol Registry** (authenticating via GitHub OIDC).
 - Keep the version in `server.json` and the plugin manifests aligned before publishing, so the repository and the registry stay in sync.
 - Releases are driven by `server.json` changes on `main` — the repository does not cut GitHub Releases or version tags per version.
