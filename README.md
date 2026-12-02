@@ -8,7 +8,7 @@
 
 **Provider:** Official, first-party server built and maintained by [Apollo.io](https://www.apollo.io/).
 
-Bring Apollo.io prospecting, enrichment, and outreach directly into your favorite MCP-compatible AI application — GitHub Copilot, Visual Studio Code, Cursor, Claude Code, Claude Desktop, Claude Cowork, Gemini CLI, and Antigravity CLI.
+Bring Apollo.io prospecting, enrichment, and outreach directly into your favorite MCP-compatible AI application — GitHub Copilot, Visual Studio Code, Cursor, Claude Code, Claude Desktop, Claude Cowork, Gemini CLI, Antigravity CLI, and Codex CLI.
 
 - **Apollo.io:** <https://www.apollo.io/>
 - **Model Context Protocol:** <https://modelcontextprotocol.io/>
@@ -27,6 +27,7 @@ Bring Apollo.io prospecting, enrichment, and outreach directly into your favorit
 - [Install in Claude Desktop or Claude Cowork](#install-in-claude-desktop-or-claude-cowork)
 - [Install in Gemini CLI](#install-in-gemini-cli)
 - [Install in Antigravity CLI](#install-in-antigravity-cli)
+- [Install in Codex CLI](#install-in-codex-cli)
 - [Generic MCP Client Configuration](#generic-mcp-client-configuration)
 - [Authentication and Authorization](#authentication-and-authorization)
 - [Usage Examples](#usage-examples)
@@ -90,6 +91,7 @@ The following capabilities are confirmed by the server tools and skills in this 
   - Claude Desktop / Claude Cowork
   - Gemini CLI
   - Antigravity CLI
+  - Codex CLI
   - Other MCP clients (see [Generic MCP Client Configuration](#generic-mcp-client-configuration))
 - **No local runtime required.** The server is remote and hosted by Apollo.io — you do **not** need Node.js, Docker, or a local installation to use it. (The optional Claude Code / Cowork plugin installs workflow skills locally through your client's plugin system, but the MCP server itself remains remote.)
 
@@ -136,6 +138,11 @@ Create a `.vscode/mcp.json` file in your workspace:
 
 ## Install in Cursor
 
+Cursor runs agents in two places, and each one has its own Apollo setup and sign-in:
+
+- **Local agents** run on your machine. Options A and B set up Apollo for local agents only.
+- **Cloud agents** run on Cursor's servers. This includes cloud agents you start from the Cursor app. They do not read `~/.cursor/mcp.json`, so they don't see a server added with Option A or B. To use Apollo in cloud agents, install the marketplace plugin (Option C).
+
 ### Option A — configuration file
 
 Add the remote Streamable HTTP endpoint to your Cursor MCP configuration (for example, `~/.cursor/mcp.json`, or the project-level `.cursor/mcp.json`):
@@ -159,15 +166,15 @@ Then:
 
 ### Option B — one-click install link
 
-Open this link on a machine with Cursor installed; it adds the `apollo` server to your Cursor MCP configuration:
+Open this link in a browser on a machine with Cursor installed. It opens Cursor and adds the `apollo` server to your Cursor MCP configuration:
 
-**[Install Apollo MCP in Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=apollo&config=eyJ1cmwiOiJodHRwczovL21jcC5hcG9sbG8uaW8vbWNwIn0=)**
+**[Install Apollo MCP in Cursor](https://cursor.com/en/install-mcp?name=apollo&config=eyJ1cmwiOiJodHRwczovL21jcC5hcG9sbG8uaW8vbWNwIn0=)**
 
 The link carries only the server URL (`https://mcp.apollo.io/mcp`, base64-encoded). Authenticate with Apollo.io when prompted.
 
 ### Option C — Cursor marketplace plugin
 
-Apollo is listed in the Cursor marketplace: <https://cursor.com/marketplace/apollo-io>. The plugin manifest (`.cursor-plugin/plugin.json`) points at the same remote endpoint (`.mcp.json`) and ships the workflow skills from `skills/`: `prospect`, `enrich-lead`, `sequence-load`, `analytics` and `gtm-strategist`. In Cursor they appear in the **Agent Decides** section and can be invoked with `/prospect`, `/enrich-lead`, and so on.
+Apollo is listed in the Cursor marketplace: <https://cursor.com/marketplace/apollo-io>. The plugin manifest (`.cursor-plugin/plugin.json`) points at the same remote endpoint (`.mcp.json`) and ships the workflow skills from `skills/`: `prospect`, `enrich-lead`, `sequence-load`, `analytics` and `gtm-strategist`. In Cursor, the first four appear in the **Agent Decides** section, so the agent can use them on its own, and you can also run them with `/prospect`, `/enrich-lead`, and so on. `gtm-strategist` runs only when you type `/gtm-strategist`.
 
 ---
 
@@ -261,6 +268,27 @@ Then:
 3. Complete Apollo.io authentication in the browser window that opens, and approve the requested access.
 
 The plugin is defined by `.antigravity-plugin/plugin.json` and `mcp_config.json`, which point at the same remote endpoint.
+
+---
+
+## Install in Codex CLI
+
+Codex CLI connects to remote MCP servers over Streamable HTTP and signs in with OAuth. Add the Apollo server to `~/.codex/config.toml` (or to `.codex/config.toml` inside a trusted project):
+
+```toml
+[mcp_servers.apollo]
+url = "https://mcp.apollo.io/mcp"
+```
+
+Then sign in with your Apollo.io account:
+
+```bash
+codex mcp login apollo
+```
+
+A browser window opens for Apollo.io authentication. Approve the requested access, return to Codex, and the Apollo tools are available in the next turn. To confirm the server is registered, run `codex mcp list`.
+
+This repository does not ship a Codex plugin yet, so Codex does not load the `/apollo:*` workflow skills. The same workflows run in Codex as natural-language prompts; see [Usage Examples](#usage-examples).
 
 ---
 
