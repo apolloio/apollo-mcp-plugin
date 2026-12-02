@@ -23,12 +23,12 @@ Use `apollo_mixed_companies_search` only when the user explicitly needs full org
 This will consume 1 credit. Do you want to proceed?
 ```
 
-If the paid tool is unavailable or the user declines, state that limitation instead of silently broadening the request.
+Never call `apollo_mixed_companies_search` until the user has answered yes to that exact question in an earlier turn. This applies even to looking up one named company or to replacing an unavailable lookup; for a named company, use people search with its domain instead. If the paid tool is unavailable or the user declines, state that limitation instead of silently broadening the request.
 If `apollo_organizations_lookup` is unavailable, report that limitation; do not substitute paid company search unless the user separately requests full organization details and approves its one-credit cost.
 
 People search and organization lookup are read-only. When organization lookup returns multiple candidates, show the candidate name, domain, and website, then ask the user to choose before using an organization ID in a later action. Show people-search results with name or masked name, title, company, location, fit level, and fit reason. Do not include private emails, phones, or unnecessary internal identifiers.
 
-Rank as Strong, Good, or Partial based on title, seniority, account fit, geography, and other requested signals. State filters, assumptions, result count, and that the shortlist is search-only.
+Rank as Strong, Good, or Partial based on title, seniority, account fit, geography, and other requested signals. State filters, assumptions, result count, and that the shortlist is search-only. Report credits from the tools that actually ran; never say no credits were used after a paid call.
 
 Select at most 10 people for enrichment in one run. If the user requests more, do not loop `apollo_people_bulk_match` across conversational batches. Explain that larger jobs require Apollo's persistent collection workflow and keep this skill to a reviewed 10-person batch.
 

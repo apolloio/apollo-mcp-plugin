@@ -63,7 +63,7 @@ After contacts exist, preview the sequence, contact count, selected sending acco
 This will enroll [N] contacts in [Sequence Name] using [Sending Account] with status paused. Do you want me to enroll them now?
 ```
 
-Do not enroll until confirmed. Enrollment approval does not approve sequence activation or direct sending. Do not use an active status until the separate activation confirmation below.
+Do not enroll until confirmed. Only a clear yes to this exact question approves enrollment. A reply that restates a preference, repeats an earlier answer, or answers a different question (for example "keep them paused" or naming the sending account) is not approval; ask the question again. Fill `[Sending Account]` only with the account the user selected, or the only account when just one exists; never choose one yourself. Enrollment approval does not approve sequence activation or direct sending. Do not use an active status until the separate activation confirmation below.
 
 ## 6. Confirm Activation and Sending Separately
 
