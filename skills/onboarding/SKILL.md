@@ -9,7 +9,7 @@ Establish a verified Apollo MCP connection, explain only the safeguards relevant
 
 ## 1. Discover
 
-Check whether an Apollo MCP server and the `apollo_users_api_profile` tool are available. If they are missing, direct the user to the current client's MCP connection settings. Provide these connection facts without inventing client-specific commands:
+Check whether an Apollo MCP server and the `apollo_users_api_profile` tool are available. Treat Apollo as available only if that tool, possibly with a client prefix, is in your actual tool list. If it is not, do not write out a tool call, invocation markup, or a tool result yourself, and do not say the connection works; say the tool is unavailable. If they are missing, direct the user to the current client's MCP connection settings. Provide these connection facts without inventing client-specific commands:
 
 - Server name: `apollo`
 - Endpoint: `https://mcp.apollo.io/mcp`
@@ -19,7 +19,7 @@ Never request, collect, display, or store credentials. Do not claim the connecti
 
 ## 2. Verify
 
-After the client reports a connection, call `apollo_users_api_profile` with credit usage included when the visible schema supports it. Report only:
+After the client reports a connection, call `apollo_users_api_profile` with credit usage included when the visible schema supports it. Report only values from the real tool result:
 
 - whether authentication succeeded,
 - the authenticated team or account label when returned and useful,
