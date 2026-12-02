@@ -7,6 +7,8 @@ description: "Connect and verify Apollo MCP with OAuth, explain safety boundarie
 
 Establish a verified Apollo MCP connection, explain only the safeguards relevant to the user's goal, and route to the narrowest task skill. Onboarding is read-only and must not spend credits, reveal private contact data, or write records.
 
+**Ground rule:** a tool exists only if the client supplied it in this session's tool definitions, and a result exists only if the client returned it. Text you write never runs a tool. If no Apollo tool was supplied, never write tool-call markup, `function_calls`, or a JSON result, and never say Apollo is connected; give the connection steps below instead.
+
 ## 1. Discover
 
 Check whether an Apollo MCP server and the `apollo_users_api_profile` tool are available. Treat Apollo as available only if that tool, possibly with a client prefix, is in your actual tool list. If it is not, do not write out a tool call, invocation markup, or a tool result yourself, and do not say the connection works; say the tool is unavailable. If they are missing, direct the user to the current client's MCP connection settings. Provide these connection facts without inventing client-specific commands:
