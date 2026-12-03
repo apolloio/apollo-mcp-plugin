@@ -71,7 +71,7 @@ This will enrich [N] people and consume up to [N] credits (1 credit per match, n
 
 Never estimate a balance, treat it as zero, or claim the account has enough credits.
 
-**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability is unknown. Offer only a standard match, which returns work emails, with the no-balance question above. Do not offer personal email, phone, or waterfall reveals until the profile check succeeds. This includes `reveal_personal_emails`, even though it is only a flag on the match.
+**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability is unknown. Offer only a standard match, which returns work emails: call `apollo_people_bulk_match` with only `details`, leaving `reveal_personal_emails`, `reveal_phone_number`, `run_waterfall_email`, and `run_waterfall_phone` unset, and ask the no-balance question above. If the user asked for personal emails or phones, say they cannot be revealed until the profile check works. Do not offer personal email, phone, or waterfall reveals until the profile check succeeds. This includes `reveal_personal_emails`, even though it is only a flag on the match.
 
 **Run only on a clear yes** to that question. "No", silence, or an unclear answer such as "maybe" or "what else?" is not approval; do not enrich, and ask again only if the user wants to continue. Enrich only the selected rows. If the call returns an error or a plan or permission refusal, report it and do not retry or claim any credits were spent. Approval for enrichment does not approve contact writes or sequencing.
 
