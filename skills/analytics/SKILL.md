@@ -19,44 +19,64 @@ Example questions:
 
 Identify the requested metrics, date range, grouping, pivot, filters, and sort order. Choose 1-15 metrics that directly answer the question. When the user asks about performance, pair a rate or percentage with useful underlying counts when possible.
 
+Metrics go in `metrics`. Breakdown fields, including record IDs such as `contact_id`, go in `group_by` or `pivot_group_by`. Filters go in `filters`. A metric name never goes in `group_by`, and a breakdown field never goes in `metrics`.
+
 ### Metric Catalog
 
 **Email**
 
 `num_emails_sent`, `num_emails_scheduled`, `num_emails_delivered`, `num_emails_opened`, `num_emails_clicked`, `num_emails_replied`, `num_emails_bounced`, `num_emails_unsubscribed`, `percent_emails_replied`, `num_contacts_emailed`, `num_contacts_opened`, `num_contacts_replied`, `email_daily_limit`
 
+- `num_emails_sent` counts emails delivered or bounced; `num_emails_delivered` counts delivered emails only.
+- `percent_emails_replied` is `num_emails_replied` divided by `num_emails_delivered`.
+- `num_contacts_emailed`, `num_contacts_opened`, and `num_contacts_replied` count unique contacts, not emails.
+- `num_emails_scheduled` counts only emails Apollo has already generated in Scheduled status, so it undercounts the upcoming queue.
+- `email_daily_limit` is the configured daily send limit per mailbox. Break it down only by `smart_user_id`, `smart_subteam_id`, `email_account_id`, `smart_datetime_day`, `smart_datetime_week`, or `smart_datetime_month`.
+
 **Calls**
 
 `num_phone_calls`, `num_phone_calls_completed`, `num_phone_calls_connect`, `num_phone_calls_connect_positive`, `num_phone_calls_connect_negative`, `num_phone_calls_connect_neutral`, `percent_phone_calls_connect`, `avg_phone_call_duration`, `num_contacts_called`
 
-- `num_phone_calls_completed` counts logged attempts.
-- `num_phone_calls_connect` counts calls where the recipient answered.
-- Positive, negative, and neutral connected-call metrics reflect outcome sentiment.
+- `num_phone_calls` counts outbound calls logged.
+- `num_phone_calls_connect` counts logged calls that were answered.
+- `percent_phone_calls_connect` is `num_phone_calls_connect` divided by `num_phone_calls`.
+- `num_phone_calls_connect_positive`, `num_phone_calls_connect_neutral`, and `num_phone_calls_connect_negative` count answered calls whose disposition is marked positive, neutral, or negative. To break calls down by sentiment instead, group call metrics by `phone_call_sentiment`; to break them down by specific disposition, group by `phone_call_outcome_id`.
+- `num_phone_calls_completed` counts completed phone-call tasks, not logged calls. Use `num_phone_calls` for call volume.
+- `num_contacts_called` counts unique contacts called. `avg_phone_call_duration` is the average call duration in seconds.
 
 **Meetings**
 
 `num_all_meetings_scheduled`, `num_meetings_held`, `num_all_meetings_rescheduled`, `num_calendar_events_scheduled`, `num_calendar_events_cancelled`, `num_all_meetings_scheduled_via_email`, `num_all_meetings_scheduled_via_call`
 
-- `num_all_meetings_scheduled` can include cancelled meetings.
-- `num_meetings_held` counts meetings that occurred.
+- `num_all_meetings_scheduled` counts all meetings scheduled, including ones later cancelled. `num_all_meetings_rescheduled` counts meetings that were rescheduled.
+- `num_calendar_events_scheduled` and `num_calendar_events_cancelled` count only meetings booked or cancelled through Apollo Meetings.
+- `num_all_meetings_scheduled_via_email` and `num_all_meetings_scheduled_via_call` count meetings booked in response to an email or a call.
+- `num_meetings_held` counts meetings with a recorded conversation. It is a conversation metric, so meetings that happened without a recording are not counted; say so when reporting it.
 
 **Tasks**
 
 `num_tasks`, `num_tasks_completed`, `num_tasks_scheduled`, `num_tasks_completed_on_time`, `percent_tasks_completed`, `percent_tasks_completed_on_time`, `overdue_tasks`, `unfinished_overdue_tasks`, `percent_unfinished_overdue_tasks`
 
-- `overdue_tasks` includes tasks completed late.
-- `unfinished_overdue_tasks` counts tasks still pending after their due date.
-- `percent_unfinished_overdue_tasks` uses scheduled tasks as its denominator.
+- `num_tasks` counts tasks completed, scheduled, or archived. `num_tasks_scheduled` counts tasks scheduled and not yet completed.
+- `percent_tasks_completed` is `num_tasks_completed` divided by `num_tasks`. `percent_tasks_completed_on_time` is tasks completed by their due time out of completed tasks.
+- `overdue_tasks` counts scheduled or completed tasks past their due date, so it includes tasks completed late. `unfinished_overdue_tasks` counts tasks not completed by their due date.
+- `percent_unfinished_overdue_tasks` is scheduled tasks past due out of all scheduled tasks.
 
 **Contacts and Accounts**
 
 `num_contacts`, `num_accounts`, `num_contacts_touched`, `num_accounts_touched`, `num_net_new_people`, `num_net_new_companies`, `num_contacts_with_job_change`
 
+- `num_contacts` and `num_accounts` count contacts and accounts prospected.
+- `num_contacts_touched` and `num_accounts_touched` count contacts and accounts with a logged call or a completed email.
+- `num_net_new_people` and `num_net_new_companies` count people and companies your team has not prospected yet.
+
 **Opportunities**
 
 `num_opportunities`, `num_won`, `num_closed`, `deal_amount`, `won_amount`, `pipeline_amount`, `revenue_amount`, `avg_deal_amount`, `avg_won_amount`, `percent_win_rate`, `avg_salescycle_days`
 
-Keep pipeline amount, won amount, and revenue amount distinct because they answer different questions.
+- `deal_amount` sums all deals. `won_amount` sums deals in stage Closed/Won. `pipeline_amount` sums deals whose forecast category is Pipeline, Best Case, Commit, or Closed.
+- `revenue_amount` is the total revenue of accounts, in thousands of dollars. It is company revenue, not closed deal revenue; use `won_amount` for won deal value.
+- `num_won` counts Closed/Won deals, `num_closed` counts Closed/Won plus Closed/Lost deals, and `percent_win_rate` is `num_won` divided by `num_closed`.
 
 **Sequences**
 
@@ -116,7 +136,21 @@ Omit `group_by` for a flat total. For an ordinary breakdown, pass one supported 
 
 **Conversations**
 
-`conversation_state`, `conversation_type`, `tracker_names_unanalyzed`, `calendar_event_setting_type`
+`conversation_state`, `conversation_type`, `tracker_names_unanalyzed`
+
+**Meetings**
+
+`calendar_event_setting_type`
+
+**Record IDs (breakdowns, not metrics)**
+
+`contact_id`, `account_id`, and `opportunity_id` produce one row per contact, account, or deal. They are dimensions: use them only in `group_by` or `pivot_group_by`. There is no filter for a single contact, account, or deal; if the user names one, explain that limitation and offer a breakdown instead. Match each to compatible metrics:
+
+- `group_by: ["contact_id"]` works with email, call, task, contact, conversation, LinkedIn, and sequence metrics. It does not work with meeting scheduling metrics (`num_all_meetings_*`, `num_calendar_events_*`), account metrics such as `num_accounts` and `revenue_amount`, or opportunity metrics.
+- `group_by: ["account_id"]` works with all of the metric groups above, including meeting and opportunity metrics.
+- `group_by: ["opportunity_id"]` works only with opportunity metrics.
+
+These breakdowns can return many rows, so add a `sort` on a requested metric and report any truncation. Show only the labels or IDs the response returns; do not look up or invent contact, account, or deal names.
 
 ### Pivot
 
@@ -154,7 +188,7 @@ If a requested metric, grouping, filter, or parameter is not in the visible sche
 - For grouped results, put the grouping first and metrics in later columns.
 - For a pivot, return one clearly labeled table per metric.
 - Use seller-facing labels instead of raw metric identifiers.
-- Format percentages and large numbers clearly.
+- Format percentages and large numbers clearly. `percent_*` metrics are returned as fractions: show `0.4` as 40%.
 - State the date range, filters, assumptions, pagination, and truncation. When the response reports a truncated result such as "Showing first N of M rows", give the total and offer a narrower report.
 - Add a short evidence-based observation when useful.
 
