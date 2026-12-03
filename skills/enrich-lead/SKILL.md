@@ -1,80 +1,57 @@
 ---
 name: enrich-lead
-description: "Instant lead enrichment. Drop a name, company, LinkedIn URL, or email and get the full contact card with email, phone, title, company intel, and next actions."
-user-invocable: true
-argument-hint: [name, company, LinkedIn URL, or email]
+description: "Resolve and enrich a lead with Apollo using staged approvals. Use when identifying a person, adding company context, requesting contact details, saving a matched contact, or reviewing one ambiguous lead."
 ---
 
 # Enrich Lead
 
-Turn any identifier into a full contact dossier. The user provides identifying info via "$ARGUMENTS".
+Resolve one lead before spending credits. Approve enrichment and any reveal the user asked for with one informed confirmation, and keep contact writes a separate decision. Return a seller-facing contact card, not a raw payload.
 
-## Examples
+## 1. Resolve Search-Only Candidates
 
-- `/apollo:enrich-lead Tim Zheng at Apollo`
-- `/apollo:enrich-lead https://www.linkedin.com/in/timzheng`
-- `/apollo:enrich-lead sarah@stripe.com`
-- `/apollo:enrich-lead Jane Smith, VP Engineering, Notion`
-- `/apollo:enrich-lead CEO of Figma`
+Parse the available name, company, domain, profile URL, title, or other non-secret identifier. Use `apollo_mixed_people_api_search` to disambiguate when necessary and show at most three candidates with name or masked name, title, company, location, and a confidence note.
 
-## Step 1 — Parse Input
+Do not show private email addresses or phone numbers during search-only review. If there is no clear match, ask the user to choose or refine a candidate before enrichment.
 
-From "$ARGUMENTS", extract every identifier available:
-- First name, last name
-- Company name or domain
-- LinkedIn URL
-- Email address
-- Job title (use as a matching hint)
+## 2. Confirm Enrichment and Any Reveal in One Question
 
-If the input is ambiguous (e.g. just "CEO of Figma"), first use `mcp__claude_ai_Apollo_MCP__apollo_mixed_people_api_search` with relevant title and domain filters to identify the person, then proceed to enrichment.
+Use `apollo_people_match` only after showing the selected identity. Enrichment, and any email or phone reveal the user asked for, is approved with one confirmation that names the person, the data, and the cost. Ask it once, in the turn before the call. Do not ask a separate private-data question, and do not ask for enrichment and a reveal in separate turns.
 
-## Step 2 — Enrich the Person
+**Check the account first.** Before offering any email or phone reveal, call `apollo_users_api_profile` once with `include_waterfall_capability: true`. Reuse the returned team-level email and phone waterfall flags and the user's saved `waterfall_choice` for the rest of the conversation.
 
-> **Credit warning**: Tell the user enrichment consumes 1 Apollo credit before calling.
+**Decide what is being requested.** A standard match returns work email when available and nothing else. Add a reveal only when the user asked for it:
 
-Use `mcp__claude_ai_Apollo_MCP__apollo_people_match` with all available identifiers:
-- `first_name`, `last_name` if name is known
-- `domain` or `organization_name` if company is known
-- `linkedin_url` if LinkedIn is provided
-- `email` if email is provided
-- Set `reveal_personal_emails` to `true`
+- Personal emails: `reveal_personal_emails: true`. This adds no separate charge beyond the 1-credit match. Apollo does not return personal emails for people in GDPR regions.
+- Phone numbers: `reveal_phone_number: true`. This costs extra credits if a number is found.
+- When waterfall is enabled for a requested email or phone field, read the saved choice for that field (`waterfall_choice.email` or `waterfall_choice.phone`). If it is `"waterfall"` or nothing is saved, waterfall is the default path for that field; when nothing is saved, add the switch line from the current `apollo_people_match` description so the user can choose the standard lookup. If it is `"standard"`, use the standard reveal and end its confirmation with the standard-choice note from that description; run waterfall only if the user asks for it in reply and approves the waterfall confirmation. Never quote a fixed waterfall cost.
+- Set `save_waterfall_choice` only in the cases the current tool description allows, such as the user picking a path in reply to the switch line or changing it for future conversations. Leave it unset for one-off requests, and never say a choice will be remembered unless that call sets it.
+- When waterfall is not enabled, use the standard reveal path. If the user explicitly requested waterfall, use the tool's required disabled-capability message and run a standard reveal only if the user accepts that alternative.
+- Before any phone reveal or waterfall request, verify that `apollo_webhook_result_show` is available. If it is unavailable, do not start the request or spend credits; ask the user to reconnect Apollo.
 
-If the match fails, try `mcp__claude_ai_Apollo_MCP__apollo_mixed_people_api_search` with looser filters and present the top 3 candidates. Ask the user to pick one, then re-enrich.
+**Ask one question.** If a reveal is included, say in one sentence which private data will be revealed, for example "This includes [name]'s personal email address." Then ask the matching exact confirmation required by the current `apollo_people_match` description, replacing its placeholders with the selected person: the standard 1-credit wording, the combined enrichment-and-phone wording when `reveal_phone_number: true`, or the waterfall wording (with any switch line or standard-choice note above).
 
-## Step 3 — Enrich Their Company
+If `apollo_users_api_profile` fails or is unavailable, the waterfall capability and saved choice are unknown. Offer only a standard match, leaving `reveal_personal_emails`, `reveal_phone_number`, `run_waterfall_email`, and `run_waterfall_phone` unset, and say personal emails or phones cannot be revealed until the profile check works.
 
-Use `mcp__claude_ai_Apollo_MCP__apollo_organizations_enrich` with the person's company domain to pull firmographic context.
+**Run only on a clear yes** to that question. "No", silence, or an unclear answer is not approval. Enrichment and reveal approval does not approve a contact write or sequencing.
 
-## Step 4 — Present the Contact Card
+For optional company context from `apollo_organizations_enrich`, ask the separate exact confirmation required by that tool's current description.
 
-Format the output exactly like this:
+For any accepted asynchronous phone or waterfall request, poll `apollo_webhook_result_show` with the exact top-level request ID and the timing rules in the current tool description. Do not claim a phone number or waterfall result until polling succeeds.
 
----
+## 3. Present the Result
 
-**[Full Name]** | [Title]
-[Company Name] · [Industry] · [Employee Count] employees
+Show only returned and approved fields: name, title, company, location, profile URL, company domain, company size, company context, and approved contact details. Mark uncertain matches and omit unavailable values. Do not expose internal identifiers unless a separately confirmed next action needs them.
 
-| Field | Detail |
-|---|---|
-| Email (work) | ... |
-| Email (personal) | ... (if revealed) |
-| Phone (direct) | ... |
-| Phone (mobile) | ... |
-| Phone (corporate) | ... |
-| Location | City, State, Country |
-| LinkedIn | URL |
-| Company Domain | ... |
-| Company Revenue | Range |
-| Company Funding | Total raised |
-| Company HQ | Location |
+## 4. Confirm Contact Writes
 
----
+If the user asks to save the lead, preview the exact fields. Use `apollo_contacts_create` only after asking:
 
-## Step 5 — Offer Next Actions
+```text
+This will create or update [N] Apollo contact records. Matching contacts may have the submitted fields overwritten, and that cannot be undone. Do you want me to make that contact write now?
+```
 
-Ask the user which action to take:
+Do not treat enrichment, reveal, or sequencing intent as contact-write approval. Submit only the confirmed fields, summarize the returned result after the write, and do not assume whether Apollo created or updated the record.
 
-1. **Save to Apollo** — Create this person as a contact via `mcp__claude_ai_Apollo_MCP__apollo_contacts_create` with `run_dedupe: true`
-2. **Add to a sequence** — Ask which sequence, then run the sequence-load flow
-3. **Find colleagues** — Search for more people at the same company using `mcp__claude_ai_Apollo_MCP__apollo_mixed_people_api_search` with `q_organization_domains_list` set to this company
-4. **Find similar people** — Search for people with the same title/seniority at other companies
+## 5. Offer Next Actions
+
+Offer, without starting them: save the contact (section 4), find colleagues at the same company or similar people elsewhere with free `apollo_mixed_people_api_search`, or add the person to a sequence by following the `sequence-load` workflow and its approvals.
