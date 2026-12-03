@@ -44,8 +44,8 @@ Enrichment, and any reveal the user asked for, is approved with one confirmation
 - Phone numbers: `reveal_phone_number: true`. This costs extra credits per number found.
 - When waterfall is enabled for a requested email or phone field, read the saved choice for that field (`waterfall_choice.email` or `waterfall_choice.phone`). If it is `"waterfall"` or nothing is saved, waterfall is the default path for that field; when nothing is saved, add the switch line from the current `apollo_people_bulk_match` description so the user can choose the standard lookup. If it is `"standard"`, use the standard reveal and end its confirmation with the standard-choice note from that description; run waterfall only if the user asks for it in reply and approves the waterfall confirmation. Waterfall cost is variable; never quote a fixed waterfall cost.
 - Set `save_waterfall_choice` only in the cases the current tool description allows, such as the user picking a path in reply to the switch line or changing it for future conversations. Leave it unset for one-off requests, and never say a choice will be remembered unless that call sets it.
-- If the user explicitly asked for waterfall and it is not enabled, use the tool's disabled-capability message and run a standard reveal only if the user accepts.
-- Before any phone reveal or waterfall request, verify that `apollo_webhook_result_show` is available. If it is not, do not start that request; ask the user to reconnect Apollo.
+- When waterfall is not enabled for a requested field, use the standard reveal path. If the user explicitly asked for waterfall, use the tool's disabled-capability message and run a standard reveal only if the user accepts.
+- Before any phone reveal or waterfall request, verify that `apollo_webhook_result_show` is available. If it is unavailable, do not start the request or spend credits; ask the user to reconnect Apollo.
 
 **Ask one question.** Preview the selected people. If a reveal is included, say in one sentence which data will be revealed for them, for example "This includes personal email addresses for these [N] people." Then ask the matching exact question:
 
