@@ -21,14 +21,14 @@ Never request, collect, display, or store credentials, including API keys, acces
 
 ## 2. Verify
 
-Make exactly this call once, with no other parameters:
+Make exactly this call once, on its own, with no other parameters. Do not send it in parallel with any other call:
 
 ```text
 Tool: apollo_users_api_profile
 Arguments: { "include_credit_usage": true }
 ```
 
-`include_credit_usage` and `include_waterfall_capability` are the tool's only documented inputs and both default to `false`; onboarding does not need waterfall capability. The call is free and read-only.
+`include_credit_usage` and `include_waterfall_capability` are the tool's only documented inputs and both default to `false`; onboarding does not need waterfall capability. The call is free and read-only. Only this tool verifies the connection: never call another Apollo tool, such as analytics or search, to test it.
 
 On success, report only values present in the real tool result:
 
@@ -47,7 +47,7 @@ Say an error is not caused by Apollo only where the table says so. For anything 
 | What you see | What it means | What to tell the user |
 |---|---|---|
 | No Apollo tools in your tool list | No request reached Apollo in this session, so there is no Apollo error to report. The client has not loaded the server: it may not be added, may be disabled, may still need sign-in, or may have failed to connect. | Check the client's MCP settings for the facts in section 1, complete the Apollo sign-in, then restart or reload the client. If the client shows a connection error, quote it and treat it with the last row. |
-| Other Apollo tools listed, but not `apollo_users_api_profile` | Apollo lists tools per account and per granted access (this tool needs the `read_user_profile` OAuth scope), so the current connection may not include it. The exact cause is not established. | Disconnect and reconnect Apollo in the client and approve the requested access. If the tool is still missing, ask a workspace admin or Apollo support. Do not verify with a different tool. |
+| Other Apollo tools listed, but not `apollo_users_api_profile` | Apollo lists tools per account and per granted access (this tool needs the `read_user_profile` OAuth scope), so the current connection may not include it. The exact cause is not established. | Say the connection is unverified; do not say Apollo is connected, and do not call another tool to test it. Disconnect and reconnect Apollo in the client and approve the requested access. If the tool is still missing, ask a workspace admin or Apollo support. |
 | `Authentication required. Please connect your Apollo account.`, or a code starting `AUTH.AUTHENTICATION.` (for example `AUTH.AUTHENTICATION.ACCESS_TOKEN_INVALID`: "invalid, expired or revoked"), or `MCP.AUTHORIZATION.TOOL_SCOPE_INSUFFICIENT` | Apollo received the request and rejected the sign-in or its permissions. This is an authentication state, not an Apollo outage. | Reconnect Apollo in the client and sign in again with OAuth. Never ask for an API key or token. |
 | `MCP.LIMIT.PLAN_LIMIT_REACHED` ("Apollo plan limit reached"), or a code starting `AUTH.AUTHORIZATION.` (for example `API_ACCESS_NOT_ENABLED`, `ENDPOINT_ACCESS_DENIED`, `IP_RESTRICTED`) | Apollo applied the account's plan, permission, or workspace policy. This is not an outage or a bug. | Explain the limitation in plain words, share an upgrade or help link only if the result contains one, and suggest a workspace admin. Do not suggest ways around the restriction. |
 | `MCP.VALIDATION.TOOL_ARGUMENTS_INVALID` or `MCP.VALIDATION.TOOL_NOT_FOUND` (JSON-RPC `-32602`) | The call you sent had the wrong arguments or tool name. The request caused it; it is not an Apollo outage. | Retry once with exactly the call in section 2. If it fails again, stop and report the code. |
