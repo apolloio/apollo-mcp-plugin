@@ -30,7 +30,7 @@ People search and organization lookup are read-only. When organization lookup re
 
 Rank as Strong, Good, or Partial based on title, seniority, account fit, geography, and other requested signals. State filters, assumptions, result count, and that the shortlist is search-only. Report credits from the tools that actually ran; never say no credits were used after a paid call.
 
-Select at most 10 people for enrichment in one run. If the user requests more, do not loop `apollo_people_bulk_match` across conversational batches. Explain that larger jobs require Apollo's persistent collection workflow and keep this skill to a reviewed 10-person batch.
+Select at most 10 people for enrichment in one run. If the user requests more, do not loop `apollo_people_bulk_match` across conversational batches. Explain that larger jobs require Apollo's persistent collection workflow and keep this skill to a reviewed 10-person batch. After that batch, do not offer or run another enrichment batch in this conversation, even if the user agrees, and never re-enrich people already enriched.
 
 ## 3. Confirm Enrichment and Any Reveal in One Question
 
@@ -71,7 +71,7 @@ This will enrich [N] people and consume up to [N] credits (1 credit per match, n
 
 Never estimate a balance, treat it as zero, or claim the account has enough credits.
 
-**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability is unknown. Offer only a standard match, which returns work emails, with the no-balance question above. Do not offer personal email, phone, or waterfall reveals until the profile check succeeds.
+**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability is unknown. Offer only a standard match, which returns work emails, with the no-balance question above. Do not offer personal email, phone, or waterfall reveals until the profile check succeeds. This includes `reveal_personal_emails`, even though it is only a flag on the match.
 
 **Run only on a clear yes** to that question. "No", silence, or an unclear answer such as "maybe" or "what else?" is not approval; do not enrich, and ask again only if the user wants to continue. Enrich only the selected rows. If the call returns an error or a plan or permission refusal, report it and do not retry or claim any credits were spent. Approval for enrichment does not approve contact writes or sequencing.
 
@@ -85,4 +85,4 @@ If the user asks to save selected prospects through `apollo_contacts_bulk_create
 This will create or update [N] Apollo contact records. Matching contacts may have the submitted fields overwritten, and that cannot be undone. Do you want me to make that contact write now?
 ```
 
-Do not infer write approval from enrichment approval. Submit the confirmed contacts as one bulk request only after reviewing the input for duplicates. After any confirmed action, return the updated shortlist with per-row status, actual or expected credits, and errors. Route sequence requests to `sequence-load`; do not enroll contacts from this workflow.
+Do not infer write approval from enrichment approval. Only a clear yes to that exact write question approves the write; any other reply, including a reply about something else, is not approval. Submit the confirmed contacts as one bulk request only after reviewing the input for duplicates. After any confirmed action, return the updated shortlist with per-row status, actual or expected credits, and errors. Route sequence requests to `sequence-load`; do not enroll contacts from this workflow.
