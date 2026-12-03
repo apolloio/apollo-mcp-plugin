@@ -1,6 +1,6 @@
 ---
 name: onboarding
-description: "Connect and verify Apollo MCP with OAuth, explain safety boundaries, troubleshoot connection and access errors, and route to a public workflow. Use when getting started, checking an Apollo connection, troubleshooting access or an Apollo error, or choosing an Apollo skill."
+description: "Connect and verify Apollo MCP with OAuth, explain safety boundaries, and route to a public workflow. Use when getting started, checking an Apollo connection, troubleshooting access, or choosing an Apollo skill."
 ---
 
 # Apollo Onboarding
@@ -11,32 +11,24 @@ Establish a verified Apollo MCP connection, explain only the safeguards relevant
 
 ## 1. Discover
 
-Check whether an Apollo MCP server and the `apollo_users_api_profile` tool are available. Treat Apollo as available only if that tool, possibly with a prefix your client adds to the name, is in your actual tool list. If it is not, do not write out a tool call, invocation markup, or a tool result yourself, and do not say the connection works; say the tool is unavailable and use section 3. Provide these connection facts without inventing client-specific commands:
+Check whether an Apollo MCP server and the `apollo_users_api_profile` tool are available. Treat Apollo as available only if that tool, possibly with a client prefix, is in your actual tool list. If it is not, do not write out a tool call, invocation markup, or a tool result yourself, and do not say the connection works; say the tool is unavailable. If they are missing, direct the user to the current client's MCP connection settings. Provide these connection facts without inventing client-specific commands:
 
 - Server name: `apollo`
-- Endpoint: `https://mcp.apollo.io/mcp` (Streamable HTTP)
-- Authentication: OAuth 2.0; the client opens an Apollo sign-in page
+- Endpoint: `https://mcp.apollo.io/mcp`
+- Authentication: OAuth 2.0
 
-Never request, collect, display, or store credentials, including API keys, access tokens, or passwords. Do not claim the connection works merely because settings were entered.
+Never request, collect, display, or store credentials. Do not claim the connection works merely because settings were entered.
 
 ## 2. Verify
 
-Make exactly this call once, on its own, with no other parameters. Do not send it in parallel with any other call:
+After the client reports a connection, call `apollo_users_api_profile` once with exactly `{"include_credit_usage": true}`. Its only documented inputs are `include_credit_usage` and `include_waterfall_capability`, both default `false`, and onboarding needs only the first. The call is free and read-only. Report only values from the real tool result:
 
-```text
-Tool: apollo_users_api_profile
-Arguments: { "include_credit_usage": true }
-```
+- whether authentication succeeded,
+- the authenticated team or account label when returned and useful,
+- available credit balance when returned,
+- any permission or plan limitation returned by Apollo.
 
-`include_credit_usage` and `include_waterfall_capability` are the tool's only documented inputs and both default to `false`; onboarding does not need waterfall capability. The call is free and read-only. Only this tool verifies the connection: never call another Apollo tool, such as analytics or search, to test it.
-
-On success, report only values present in the real tool result:
-
-- that Apollo authentication succeeded,
-- the user's name and team when returned,
-- the remaining credit balance when returned.
-
-Do not add plan names, limits, or capabilities the result does not contain. If the call fails, do not report success; use section 3.
+If verification fails, use section 3.
 
 ## 3. Troubleshoot
 
