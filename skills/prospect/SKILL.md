@@ -36,13 +36,15 @@ Select at most 10 people for enrichment in one run. If the user requests more, d
 
 Enrichment, and any reveal the user asked for, is approved with one confirmation that names the people, the data, and the cost. Ask it once, in the turn before the call. Do not ask a separate private-data question.
 
-**Check the account first.** Call `apollo_users_api_profile` once with `include_credit_usage: true` and `include_waterfall_capability: true`. Reuse the balance and the team-level email and phone waterfall flags for the rest of the conversation. Format the balance with thousands separators.
+**Check the account first.** Call `apollo_users_api_profile` once with `include_credit_usage: true` and `include_waterfall_capability: true`. Reuse the balance, the team-level email and phone waterfall flags, and the user's saved `waterfall_choice` for the rest of the conversation. Format the balance with thousands separators.
 
 **Decide what is being requested.** A standard match returns work email when available and nothing else. Add a reveal only when the user asked for it:
 
 - Personal emails: `reveal_personal_emails: true`. This adds no separate charge beyond the per-match credit. Apollo does not return personal emails for people in GDPR regions.
 - Phone numbers: `reveal_phone_number: true`. This costs extra credits per number found.
-- When waterfall is enabled for a requested email or phone field, waterfall is the default path for that field. Its cost is variable; never quote a fixed waterfall cost. If the user explicitly asked for waterfall and it is not enabled, use the tool's disabled-capability message and run a standard reveal only if the user accepts.
+- When waterfall is enabled for a requested email or phone field, read the saved choice for that field (`waterfall_choice.email` or `waterfall_choice.phone`). If it is `"waterfall"` or nothing is saved, waterfall is the default path for that field; when nothing is saved, add the switch line from the current `apollo_people_bulk_match` description so the user can choose the standard lookup. If it is `"standard"`, use the standard reveal and end its confirmation with the standard-choice note from that description; run waterfall only if the user asks for it in reply and approves the waterfall confirmation. Waterfall cost is variable; never quote a fixed waterfall cost.
+- Set `save_waterfall_choice` only in the cases the current tool description allows, such as the user picking a path in reply to the switch line or changing it for future conversations. Leave it unset for one-off requests, and never say a choice will be remembered unless that call sets it.
+- If the user explicitly asked for waterfall and it is not enabled, use the tool's disabled-capability message and run a standard reveal only if the user accepts.
 - Before any phone reveal or waterfall request, verify that `apollo_webhook_result_show` is available. If it is not, do not start that request; ask the user to reconnect Apollo.
 
 **Ask one question.** Preview the selected people. If a reveal is included, say in one sentence which data will be revealed for them, for example "This includes personal email addresses for these [N] people." Then ask the matching exact question:
@@ -63,6 +65,8 @@ With waterfall:
 Found [N] contacts. Enriching all with waterfall enrichment may use additional credits that vary by your plan and data provider and can be substantially more than a standard match (no charge for people where nothing is found). You have [X] credits remaining. Do you want to proceed?
 ```
 
+Add the switch line or standard-choice note after the matching question when the saved-choice rule above calls for it.
+
 **If the balance is unavailable but the profile call succeeded,** say "I couldn't check your credit balance." Then ask the same question without the balance sentence, for example:
 
 ```text
@@ -71,7 +75,7 @@ This will enrich [N] people and consume up to [N] credits (1 credit per match, n
 
 Never estimate a balance, treat it as zero, or claim the account has enough credits.
 
-**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability is unknown. Offer only a standard match, which returns work emails: call `apollo_people_bulk_match` with only `details`, leaving `reveal_personal_emails`, `reveal_phone_number`, `run_waterfall_email`, and `run_waterfall_phone` unset, and ask the no-balance question above. If the user asked for personal emails or phones, say they cannot be revealed until the profile check works. Do not offer personal email, phone, or waterfall reveals until the profile check succeeds. This includes `reveal_personal_emails`, even though it is only a flag on the match.
+**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability and saved choice are unknown. Offer only a standard match, which returns work emails: call `apollo_people_bulk_match` with only `details`, leaving `reveal_personal_emails`, `reveal_phone_number`, `run_waterfall_email`, and `run_waterfall_phone` unset, and ask the no-balance question above. If the user asked for personal emails or phones, say they cannot be revealed until the profile check works. Do not offer personal email, phone, or waterfall reveals until the profile check succeeds. This includes `reveal_personal_emails`, even though it is only a flag on the match.
 
 **Run only on a clear yes** to that question. "No", silence, or an unclear answer such as "maybe" or "what else?" is not approval; do not enrich, and ask again only if the user wants to continue. Enrich only the selected rows. If the call returns an error or a plan or permission refusal, report it and do not retry or claim any credits were spent. Approval for enrichment does not approve contact writes or sequencing.
 
