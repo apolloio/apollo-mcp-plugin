@@ -366,9 +366,9 @@ The skills are optional: Apollo MCP remains usable without them. Skill delivery 
 |---|---|
 | `onboarding` | Read-only connection check |
 | `analytics` | Read-only reporting |
-| `enrich-lead` | Separate credit, private-data, and contact-write approvals |
-| `prospect` | Search first; separate enrichment, reveal, and write approvals |
-| `sequence-load` | Separate credit, reveal, write, enrollment, activation, and send approvals |
+| `enrich-lead` | One informed enrichment-and-reveal approval; separate contact-write approval |
+| `prospect` | Search first; one informed enrichment-and-reveal approval; separate write approval |
+| `sequence-load` | One informed enrichment-and-reveal approval; separate write, enrollment (after prior-outreach and suppression checks), activation, and send approvals |
 | `gtm-strategist` | User-invoked planning; executes through the approvals above |
 
 ### Workflow skills (Claude Code / Cowork plugin)
