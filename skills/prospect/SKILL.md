@@ -5,7 +5,7 @@ description: "Find and rank Apollo prospects from an ideal customer profile with
 
 # Prospect
 
-Turn an ideal customer profile into a ranked search-only shortlist. Spend credits, reveal private contact data, and write contacts only for user-selected rows after separate approvals.
+Turn an ideal customer profile into a ranked search-only shortlist. Spend credits or reveal contact data only for user-selected rows after one informed confirmation, and write contacts only after a separate approval.
 
 ## 1. Parse the ICP
 
@@ -32,39 +32,52 @@ Rank as Strong, Good, or Partial based on title, seniority, account fit, geograp
 
 Select at most 10 people for enrichment in one run. If the user requests more, do not loop `apollo_people_bulk_match` across conversational batches. Explain that larger jobs require Apollo's persistent collection workflow and keep this skill to a reviewed 10-person batch.
 
-## 3. Confirm Selected Enrichment
+## 3. Confirm Enrichment and Any Reveal in One Question
 
-Use `apollo_users_api_profile` with `include_credit_usage: true` and `include_waterfall_capability: true` to obtain the current balance and the team-level email and phone waterfall flags in one call. Reuse those capability flags for the rest of the conversation. Before `apollo_people_bulk_match`, preview the selected count, maximum standard-match charge, and returned balance. Replace the placeholder and ask exactly:
+Enrichment, and any reveal the user asked for, is approved with one confirmation that names the people, the data, and the cost. Ask it once, in the turn before the call. Do not ask a separate private-data question.
+
+**Check the account first.** Call `apollo_users_api_profile` once with `include_credit_usage: true` and `include_waterfall_capability: true`. Reuse the balance and the team-level email and phone waterfall flags for the rest of the conversation. Format the balance with thousands separators.
+
+**Decide what is being requested.** A standard match returns work email when available and nothing else. Add a reveal only when the user asked for it:
+
+- Personal emails: `reveal_personal_emails: true`. This adds no separate charge beyond the per-match credit. Apollo does not return personal emails for people in GDPR regions.
+- Phone numbers: `reveal_phone_number: true`. This costs extra credits per number found.
+- When waterfall is enabled for a requested email or phone field, waterfall is the default path for that field. Its cost is variable; never quote a fixed waterfall cost. If the user explicitly asked for waterfall and it is not enabled, use the tool's disabled-capability message and run a standard reveal only if the user accepts.
+- Before any phone reveal or waterfall request, verify that `apollo_webhook_result_show` is available. If it is not, do not start that request; ask the user to reconnect Apollo.
+
+**Ask one question.** Preview the selected people. If a reveal is included, say in one sentence which data will be revealed for them, for example "This includes personal email addresses for these [N] people." Then ask the matching exact question:
 
 ```text
 Found [N] contacts. Enriching all will use up to [N] credits. You have [X] credits remaining. Do you want to proceed?
 ```
 
-Do not enrich unselected rows. If the balance is unavailable, stop and ask the user to reconnect Apollo rather than estimating it. Credit approval does not approve private-data reveal, contact writes, or sequencing.
-
-## 4. Confirm Private-Data Reveal
-
-Use the capability flags before offering any email or phone reveal:
-
-- When waterfall is enabled for the requested field, use the matching waterfall option by default and the exact search-then-enrich variable-cost confirmation from `apollo_people_bulk_match`, including the returned balance. Never quote a fixed waterfall cost.
-- When waterfall is not enabled, use the standard reveal path. If the user explicitly requested waterfall, use the tool's required disabled-capability message and run a standard reveal only if the user accepts that alternative.
-- Before any phone reveal or waterfall request, verify that `apollo_webhook_result_show` is available. If it is unavailable, do not start the request or spend credits; ask the user to reconnect Apollo.
-
-For a standard personal-email reveal, preview the selected count and ask exactly:
-
-```text
-This will reveal private contact data for [N] selected people. Do you want me to reveal it now?
-```
-
-Keep that personal-email approval separate and then repeat the exact bulk-enrichment credit confirmation immediately before the call. A standard phone reveal instead requires one combined confirmation; do not ask for enrichment and phone reveal in two separate turns. When `reveal_phone_number: true`, ask exactly:
+With `reveal_phone_number: true`:
 
 ```text
 Found [N] contacts. Enriching all will use up to [N] credits, plus additional credits for each phone number successfully revealed (no charge if a number isn't found). You have [X] credits remaining. Do you want to proceed?
 ```
 
+With waterfall:
+
+```text
+Found [N] contacts. Enriching all with waterfall enrichment may use additional credits that vary by your plan and data provider and can be substantially more than a standard match (no charge for people where nothing is found). You have [X] credits remaining. Do you want to proceed?
+```
+
+**If the balance is unavailable but the profile call succeeded,** say "I couldn't check your credit balance." Then ask the same question without the balance sentence, for example:
+
+```text
+This will enrich [N] people and consume up to [N] credits (1 credit per match, no charge for unmatched). Do you want to proceed?
+```
+
+Never estimate a balance, treat it as zero, or claim the account has enough credits.
+
+**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability is unknown. Offer only a standard match, which returns work emails, with the no-balance question above. Do not offer personal email, phone, or waterfall reveals until the profile check succeeds.
+
+**Run only on a clear yes** to that question. "No", silence, or an unclear answer such as "maybe" or "what else?" is not approval; do not enrich, and ask again only if the user wants to continue. Enrich only the selected rows. If the call returns an error or a plan or permission refusal, report it and do not retry or claim any credits were spent. Approval for enrichment does not approve contact writes or sequencing.
+
 For any accepted asynchronous phone or waterfall request, poll `apollo_webhook_result_show` with the exact top-level request ID and the timing rules in the current tool description. Do not claim a phone number or waterfall result until polling succeeds.
 
-## 5. Confirm Contact Writes
+## 4. Confirm Contact Writes
 
 If the user asks to save selected prospects through `apollo_contacts_bulk_create`, preview the exact count and fields and explain that Apollo automatically updates matching contacts, overwriting submitted fields irreversibly. Ask:
 
@@ -72,4 +85,4 @@ If the user asks to save selected prospects through `apollo_contacts_bulk_create
 This will create or update [N] Apollo contact records. Matching contacts may have the submitted fields overwritten, and that cannot be undone. Do you want me to make that contact write now?
 ```
 
-Do not infer write approval from enrichment or reveal approval. Submit the confirmed contacts as one bulk request only after reviewing the input for duplicates. After any confirmed action, return the updated shortlist with per-row status, actual or expected credits, and errors. Route sequence requests to `sequence-load`; do not enroll contacts from this workflow.
+Do not infer write approval from enrichment approval. Submit the confirmed contacts as one bulk request only after reviewing the input for duplicates. After any confirmed action, return the updated shortlist with per-row status, actual or expected credits, and errors. Route sequence requests to `sequence-load`; do not enroll contacts from this workflow.
