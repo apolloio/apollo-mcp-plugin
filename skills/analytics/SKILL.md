@@ -150,6 +150,8 @@ Omit `group_by` for a flat total. For an ordinary breakdown, pass one supported 
 - `group_by: ["account_id"]` works with all of the metric groups above, including meeting and opportunity metrics.
 - `group_by: ["opportunity_id"]` works only with opportunity metrics.
 
+Check this before calling. If the user asks for an incompatible pair, such as meetings scheduled per contact, do not send that request; explain the limitation and offer a compatible breakdown, such as `account_id` for meeting metrics.
+
 These breakdowns can return many rows, so add a `sort` on a requested metric and report any truncation. Show only the labels or IDs the response returns; do not look up or invent contact, account, or deal names.
 
 ### Pivot
