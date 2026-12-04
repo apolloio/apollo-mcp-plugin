@@ -96,7 +96,7 @@ Prefer one supported preset:
 
 `today`, `yesterday`, `current_week`, `current_month`, `current_quarter`, `current_year`, `last_7_days`, `last_2_weeks`, `last_30_days`, `last_3_months`, `last_6_months`, `last_12_months`, `last_4_quarters`, `last_2_years`, `previous_week`, `previous_month`, `previous_quarter`, `previous_year`, `all_time`
 
-Pass a preset as `date_range: { modality: "<preset>" }`. For a specific window, pass `date_range: { range_start: "YYYY-MM-DD", range_end: "YYYY-MM-DD" }` only when the visible schema supports it. Never combine a preset with a custom range. If the user gives no range, use `last_30_days` and state that assumption. Resolve relative periods using the current date.
+Pass a preset as `date_range: { modality: "<preset>" }`. For a specific window, pass `date_range: { range_start: "YYYY-MM-DD", range_end: "YYYY-MM-DD" }` only when the visible schema supports it. Never combine a preset with a custom range. If the user gives no range, use `last_30_days` and state that assumption. Resolve relative periods from today's date as given in the session, not from your training data. A month or quarter named without a year means its most recent occurrence that started on or before today, which is usually in the current year; never default to an earlier year. State the resolved dates in the answer.
 
 ### Grouping
 
