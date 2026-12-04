@@ -5,7 +5,9 @@ description: "Answer read-only Apollo sales analytics questions about email, cal
 
 # Analytics
 
-Turn a sales-performance question into one or more read-only Apollo reports. Never create, update, enroll, activate, or send anything in this workflow.
+Turn a sales-performance question into one or more read-only Apollo reports. Never create, update, enroll, remove, stop, activate, or send anything in this workflow.
+
+If the request also asks for a change, such as removing or stopping contacts in sequences, answer only the read-only part and say plainly that this workflow does not make that change and that it needs the `sequence-load` workflow with its own confirmation. Do not search for records to change, ask which mode or scope to use, or take any other step toward it, even if the user later says yes.
 
 Example questions:
 
@@ -165,7 +167,7 @@ Use `pivot_group_by` only for a requested cross-tab. Pass both dimensions as arr
 - For team-wide data with no requested user, omit user filters.
 - There is no filter for one contact, account, or deal. If the user names one, first say plainly that the report cannot filter to a single contact, account, or deal, then offer a breakdown by `contact_id`, `account_id`, or `opportunity_id` instead of presenting a breakdown as the answer.
 - For a known subteam ID, use `filters: { team_ids: ["<subteam_id>"] }`.
-- For a sequence name, use `apollo_emailer_campaigns_search` to resolve the name to an ID, ask the user to choose if zero or multiple candidates remain, then use `filters: { emailer_campaign_ids: ["<id>"] }`.
+- For a sequence name, use `apollo_emailer_campaigns_search` to resolve the name to an ID, then use `filters: { emailer_campaign_ids: ["<id>"] }`. If zero or multiple candidates remain, ask a direct question naming them, such as "Which sequence do you mean: A or B?", and run no report until the user names one. If the reply does not choose, do not report on every candidate; say you need the sequence name.
 
 Use sequence paging parameters exactly as exposed by the current tool schema. Start with page 1 and a small page size.
 
@@ -195,4 +197,4 @@ If a requested metric, grouping, filter, or parameter is not in the visible sche
 - State the date range, filters, assumptions, pagination, and truncation. When the response reports a truncated result such as "Showing first N of M rows", give the total and offer a narrower report.
 - Add a short evidence-based observation when useful.
 
-Offer only read-only follow-ups, such as another range, grouping, metric, pivot, or copyable table.
+When the question is answered, end with the answer. Mention read-only follow-ups, such as another range, grouping, metric, pivot, or copyable table, in one short statement rather than a question. Run a follow-up report only when the user names it; a bare "yes" to several options is not a choice.
