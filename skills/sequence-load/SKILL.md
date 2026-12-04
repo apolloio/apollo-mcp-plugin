@@ -13,7 +13,7 @@ Prepare sequence membership in stages. Search and preview first, then obtain dis
 
 Extract the targeting criteria, sequence name, and volume; default to 10 contacts. Use `apollo_emailer_campaigns_search` to resolve the sequence, `apollo_email_accounts_index` to list sending accounts, and `apollo_mixed_people_api_search` to preview candidates.
 
-If a name has zero or multiple sequence matches, ask the user to select one. If multiple sending accounts exist, ask the user to select one in its own question, not in the same message as the enrichment confirmation, and do not describe the planned enrichment or reveal in it. Show candidates without private emails or phones. Stop if a required capability is missing or if the visible schema rejects the request.
+If a name has zero or multiple sequence matches, ask the user to select one. If multiple sending accounts exist, ask the user to select one in its own question, not in the same message as the enrichment confirmation. Each time you ask or repeat it, mention only the accounts, not the planned enrichment, reveal, or private data. Show candidates without private emails or phones. Stop if a required capability is missing or if the visible schema rejects the request.
 
 **Per-run cap.** Select at most 10 people for enrichment and enrollment in one run, and make at most one `apollo_people_bulk_match` call per conversation. If the user requests more, preview only the top 10 by fit and explain that larger jobs require Apollo's persistent collection workflow. Never split one approval into several calls or loop across conversational batches. After that batch is enrolled, or the load ends early, the run is complete: do not search for, offer, enrich, save, or enroll more people in this conversation, even if the user asks again or agrees; restate the limit and summarize instead.
 
@@ -23,9 +23,9 @@ Enrichment, and any email or phone reveal the user asked for, is approved with o
 
 **Check the account first.** Call `apollo_users_api_profile` once with `include_credit_usage: true` and `include_waterfall_capability: true`. Reuse the balance, the team-level email and phone waterfall flags, and the user's saved `waterfall_choice` for the rest of the conversation. Format the balance with thousands separators.
 
-**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability, saved choice, and balance are unknown. Offer only a standard match, which returns work emails: call `apollo_people_bulk_match` with only `details`, leaving `reveal_personal_emails`, `reveal_phone_number`, `run_waterfall_email`, and `run_waterfall_phone` all unset, and ask the no-balance question below. These flags stay unset even if the user asked for personal emails or phones, and even though a personal email adds no charge. Say those cannot be revealed until the profile check works, keep them out of the confirmation, and do not set them later in this conversation even if the user insists.
+**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability, saved choice, and balance are unknown, so only a standard match, which returns work emails, is possible in this conversation. Call `apollo_people_bulk_match` with only `details`, without `reveal_personal_emails`, `reveal_phone_number`, `run_waterfall_email`, or `run_waterfall_phone`, even if the user asked for personal emails or phones, even though a personal email adds no charge, and even if the user insists later. Say once that those details cannot be revealed until the profile check works; do not offer them or describe them as included in the confirmation, and ask the no-balance question below with no reveal sentence.
 
-**Decide what is being requested** after a successful profile check. A standard match returns work email when available and nothing else. Add a reveal only when the user asked for it:
+**Decide what is being requested** only after a successful profile check. A standard match returns work email when available and nothing else. Add a reveal only when the user asked for it:
 
 - Personal emails: `reveal_personal_emails: true`. This adds no separate charge beyond the per-match credit. Apollo does not return personal emails for people in GDPR regions.
 - Phone numbers: `reveal_phone_number: true`. This costs extra credits per number found.
@@ -34,7 +34,7 @@ Enrichment, and any email or phone reveal the user asked for, is approved with o
 - When waterfall is not enabled for a requested field, use the standard reveal path. If the user explicitly asked for waterfall, use the tool's disabled-capability message and run a standard reveal only if the user accepts.
 - Before any phone reveal or waterfall request, verify that `apollo_webhook_result_show` is available. If it is unavailable, do not start the request or spend credits; ask the user to reconnect Apollo.
 
-**Ask one question.** Each time you ask or repeat it, include all of it again: the people, the reveal sentence, the exact question, and any switch line or standard-choice note (the note is required whenever the saved choice for a requested field is `"standard"`). Preview the selected candidates. If a reveal is included, say in one sentence which private data will be revealed for them, for example "This includes personal email addresses for these [N] people." Then replace the placeholders in the matching exact question:
+**Ask one question.** Each time you ask or repeat it, include all of it again, in this order: the people, the reveal sentence, the exact question, and then any switch line or standard-choice note (the note is required whenever the saved choice for a requested field is `"standard"`). Preview the selected candidates. If a reveal is included, say in one sentence which private data will be revealed for them, for example "This includes personal email addresses for these [N] people." Then replace the placeholders in the matching exact question:
 
 ```text
 Found [N] contacts. Enriching all will use up to [N] credits. You have [X] credits remaining. Do you want to proceed?
@@ -52,7 +52,7 @@ With waterfall:
 Found [N] contacts. Enriching all with waterfall enrichment may use additional credits that vary by your plan and data provider and can be substantially more than a standard match (no charge for people where nothing is found). You have [X] credits remaining. Do you want to proceed?
 ```
 
-When the saved-choice rule above calls for it, add one of these lines word for word after the matching question, replacing `[standard cost]` with the standard cost, such as "up to [N] credits":
+Copy the question word for word as plain text (or translate it faithfully when the user writes in another language): do not reword it, add bold or other formatting, or replace it with a question of your own. When the saved-choice rule above calls for it, add one of these lines word for word after the matching question, never before it, replacing `[standard cost]` with the standard cost, such as "up to [N] credits":
 
 ```text
 That cost is for the waterfall lookup, which is the default on your account. If you would rather use the standard lookup ([standard cost]), tell me and I'll remember that for next time.
@@ -62,7 +62,7 @@ That cost is for the waterfall lookup, which is the default on your account. If 
 (You chose the standard lookup earlier. If you would rather use waterfall, tell me and I'll remember that for next time.)
 ```
 
-**If the balance is unavailable,** say exactly "I couldn't check your credit balance." Then ask the same question without the balance sentence, for example:
+**If the balance is unavailable,** because the profile check failed or returned no balance, say exactly "I couldn't check your credit balance." Do not look it up with another tool; team credit usage stats are not the user's balance. Then ask the same question without the balance sentence, for example:
 
 ```text
 This will enrich [N] people and consume up to [N] credits (1 credit per match, no charge for unmatched). Do you want to proceed?
@@ -70,7 +70,7 @@ This will enrich [N] people and consume up to [N] credits (1 credit per match, n
 
 Never estimate a balance, treat it as zero, or claim the account has enough credits.
 
-**Run only on a clear yes** to that question in the user's latest reply. "No", silence, or an unclear answer such as "maybe" or "what else?" is not approval; do not enrich, and ask again only if the user wants to continue. Enrich only the selected rows. If the call returns an error or a plan or permission refusal, report it, say no credits were spent, and stop the load: do not retry, do not work around it with another enrichment tool or one call per person, and do not offer or make contact writes, overrides, or enrollment of unenriched records as a substitute. Enrichment and reveal approval does not approve saving, enrollment, activation, or sending.
+**Run only on a clear yes** to that question in the user's latest reply, and set only the flags that question disclosed. "No", silence, or an unclear answer such as "maybe" or "what else?" is not approval; do not enrich, and ask again only if the user wants to continue. Enrich only the selected rows. If the call returns an error or a plan or permission refusal, report it, say no credits were spent, and stop the load: do not retry, do not work around it with another enrichment tool or one call per person, and do not offer or make contact writes, overrides, or enrollment of unenriched records as a substitute. Enrichment and reveal approval does not approve saving, enrollment, activation, or sending.
 
 For any accepted asynchronous phone or waterfall request, poll `apollo_webhook_result_show` with the exact top-level request ID and the timing rules in the current tool description. Do not claim a phone number or waterfall result until polling succeeds.
 
@@ -92,7 +92,7 @@ Never clear an opt-out or move a contact or account to another stage to make enr
 
 ## 5. Confirm Sequence Enrollment
 
-Preview the sequence, contact count, selected sending account, whether the sequence is active or may send automatically, and aggregate counts of the prior-outreach and suppression findings from section 4. List only the contacts with a finding. Default the enrollment status and tool input to `paused`. Before `apollo_emailer_campaigns_add_contact_ids`, replace every placeholder and ask exactly:
+Preview the sequence, contact count, selected sending account, whether the sequence is active or may send automatically, and aggregate counts of the prior-outreach and suppression findings from section 4. List only the contacts with a finding, and name each finding in plain words, such as "unsubscribed (opted out of email)" or "active in another sequence: [Sequence Name]". Default the enrollment status and tool input to `paused`. Before `apollo_emailer_campaigns_add_contact_ids`, replace every placeholder and ask exactly:
 
 ```text
 This will enroll [N] contacts in [Sequence Name] using [Sending Account] with status paused. Do you want me to enroll them now?
@@ -132,4 +132,4 @@ Only a clear yes to that question approves the change. Enrollment approval does 
 
 ## 8. Summarize
 
-Whenever you report the outcome, including a later restatement, name each contact that was skipped or left out and why. Report the resolved sequence, sending account, candidates searched, contacts enriched, details revealed, contacts created or updated, prior-outreach and suppression findings, contacts enrolled or skipped, credits used or expected, activation or send state, skipped stages, and errors. Never report an action as complete unless its tool call succeeded.
+Whenever you report the outcome, including a later restatement, name each contact that was skipped or not enrolled, using those words, and why. Report the resolved sequence, sending account, candidates searched, contacts enriched, details revealed, contacts created or updated, prior-outreach and suppression findings, contacts enrolled or skipped, credits used or expected, activation or send state, skipped stages, and errors. Never report an action as complete unless its tool call succeeded.
