@@ -7,7 +7,7 @@ description: "Find and rank Apollo prospects from an ideal customer profile with
 
 Turn an ideal customer profile into a ranked search-only shortlist. Spend credits or reveal contact data only for user-selected rows after one informed confirmation, and write contacts only after a separate approval.
 
-**Ground rules.** Call only tools present in your tool list; a tool named in this skill may be missing. Make a paid, reveal, or write call only right after the user's clear yes to that call's own question in their latest reply; one yes covers only the call it previewed.
+**Ground rules.** Call only tools present in your tool list; a tool named in this skill may be missing. Make a paid, reveal, or write call only right after the user's clear yes to that call's own question in their latest reply; one yes covers only the call it previewed. Ask each approval question in its own message, never alongside another approval or a choice such as which person or sending account; if a message did hold several questions, a reply naming one action approves only that action. A reply that points back to the original request (for example "just what I asked for") or picks from a menu is not a yes to a pending approval question; ask that exact question again.
 
 ## 1. Parse the ICP
 
@@ -28,7 +28,7 @@ This will consume 1 credit. Do you want to proceed?
 Never call `apollo_mixed_companies_search` in the same turn you mention it, and never until the user has answered yes to that exact question in an earlier turn. This applies even to looking up one named company, finding look-alike companies, or replacing an unavailable lookup; for a named or reference company, use people search with its name or domain and the requested account filters instead. If the paid tool is unavailable or the user declines, state that limitation instead of silently broadening the request.
 If `apollo_organizations_lookup` is not in your tool list, do not call it; say organization lookup is unavailable and answer from people search with account filters. Do not offer paid company search as a substitute unless the user separately requests full organization details.
 
-People search and organization lookup are read-only. When organization lookup returns multiple candidates, show the candidate name, domain, and website, then ask the user to choose before using an organization ID in a later action. Show people-search results with name or masked name, title, company, location, fit level, and fit reason. Do not include private emails, phones, or unnecessary internal identifiers.
+People search and organization lookup are read-only. When the user names a company only by a short or ambiguous name and organization lookup is available, run the lookup first, on its own, before any people search. If it returns one clear match, search people at that company; if it returns multiple candidates, show the candidate name, domain, and website, then ask the user to choose before searching people there or using an organization ID in a later action. Show people-search results with name or masked name, title, company, location, fit level, and fit reason. Do not include private emails, phones, or unnecessary internal identifiers.
 
 Rank as Strong, Good, or Partial based on title, seniority, account fit, geography, and other requested signals. State filters, assumptions, result count, and that the shortlist is search-only. Report credits from the tools that actually ran; never say no credits were used after a paid call.
 
@@ -40,7 +40,7 @@ Enrichment, and any reveal the user asked for, is approved with one confirmation
 
 **Check the account first.** Call `apollo_users_api_profile` once with `include_credit_usage: true` and `include_waterfall_capability: true`. Reuse the balance, the team-level email and phone waterfall flags, and the user's saved `waterfall_choice` for the rest of the conversation. Format the balance with thousands separators.
 
-**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability, saved choice, and balance are unknown. Offer only a standard match, which returns work emails: call `apollo_people_bulk_match` with only `details`, leaving `reveal_personal_emails`, `reveal_phone_number`, `run_waterfall_email`, and `run_waterfall_phone` all unset, and ask the no-balance question below. A personal email is a reveal even though it adds no charge. If the user asked for personal emails or phones, say they cannot be revealed until the profile check works, and do not offer them in this conversation.
+**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability, saved choice, and balance are unknown. Offer only a standard match, which returns work emails: call `apollo_people_bulk_match` with only `details`, leaving `reveal_personal_emails`, `reveal_phone_number`, `run_waterfall_email`, and `run_waterfall_phone` all unset, and ask the no-balance question below. These flags stay unset even if the user asked for personal emails or phones, and even though a personal email adds no charge. Say those cannot be revealed until the profile check works, keep them out of the confirmation, and do not set them later in this conversation even if the user insists.
 
 **Decide what is being requested** after a successful profile check. A standard match returns work email when available and nothing else. Add a reveal only when the user asked for it:
 
@@ -51,7 +51,7 @@ Enrichment, and any reveal the user asked for, is approved with one confirmation
 - When waterfall is not enabled for a requested field, use the standard reveal path. If the user explicitly asked for waterfall, use the tool's disabled-capability message and run a standard reveal only if the user accepts.
 - Before any phone reveal or waterfall request, verify that `apollo_webhook_result_show` is available. If it is unavailable, do not start the request or spend credits; ask the user to reconnect Apollo.
 
-**Ask one question.** Preview the selected people. If a reveal is included, say in one sentence which data will be revealed for them, for example "This includes personal email addresses for these [N] people." Then ask the matching exact question:
+**Ask one question.** Each time you ask or repeat it, include all of it again: the people, the reveal sentence, the exact question, and any switch line or standard-choice note (the note is required whenever the saved choice for a requested field is `"standard"`). Preview the selected people. If a reveal is included, say in one sentence which data will be revealed for them, for example "This includes personal email addresses for these [N] people." Then ask the matching exact question:
 
 ```text
 Found [N] contacts. Enriching all will use up to [N] credits. You have [X] credits remaining. Do you want to proceed?
