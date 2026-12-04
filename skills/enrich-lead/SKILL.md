@@ -7,7 +7,7 @@ description: "Resolve and enrich a lead with Apollo using staged approvals. Use 
 
 Resolve one lead before spending credits. Approve enrichment and any reveal the user asked for with one informed confirmation, and keep contact writes a separate decision. Return a seller-facing contact card, not a raw payload.
 
-**Ground rules.** Call only tools present in your tool list; a tool named in this skill may be missing. Make a paid, reveal, or write call only right after the user's clear yes to that call's own question in their latest reply; one yes covers only the call it previewed.
+**Ground rules.** Call only tools present in your tool list; a tool named in this skill may be missing. Make a paid, reveal, or write call only right after the user's clear yes to that call's own question in their latest reply; one yes covers only the call it previewed. Ask each approval question in its own message, never alongside another approval or a choice such as which person or sending account; if a message did hold several questions, a reply naming one action approves only that action. A reply that points back to the original request (for example "just what I asked for") or picks from a menu is not a yes to a pending approval question; ask that exact question again.
 
 ## 1. Resolve Search-Only Candidates
 
@@ -21,7 +21,7 @@ Use `apollo_people_match` only after showing the selected identity. Enrichment, 
 
 **Check the account first.** Before quoting any enrichment cost or asking the confirmation, including for a work-email lookup or a cost-only preview, call `apollo_users_api_profile` once with `include_waterfall_capability: true`. Reuse the returned team-level email and phone waterfall flags and the user's saved `waterfall_choice` for the rest of the conversation.
 
-**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability and saved choice are unknown. Offer only a standard match, which returns work email: call `apollo_people_match` with `reveal_personal_emails`, `reveal_phone_number`, `run_waterfall_email`, and `run_waterfall_phone` all unset. A personal email is a reveal even though it adds no charge. If the user asked for personal emails or phones, say they cannot be revealed until the profile check works, and do not offer them in this conversation.
+**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability and saved choice are unknown. Offer only a standard match, which returns work email: call `apollo_people_match` with `reveal_personal_emails`, `reveal_phone_number`, `run_waterfall_email`, and `run_waterfall_phone` all unset. These flags stay unset even if the user asked for personal emails or phones, and even though a personal email adds no charge. Say those cannot be revealed until the profile check works, keep them out of the confirmation, and do not set them later in this conversation even if the user insists.
 
 **Decide what is being requested** after a successful profile check. A standard match returns work email when available and nothing else. Add a reveal only when the user asked for it:
 
@@ -42,7 +42,7 @@ That cost is for the waterfall lookup, which is the default on your account. If 
 (You chose the standard lookup earlier. If you would rather use waterfall, tell me and I'll remember that for next time.)
 ```
 
-**Ask one question.** If a reveal is included, say in one sentence which private data will be revealed, for example "This includes [name]'s personal email address." Then ask the matching exact confirmation required by the current `apollo_people_match` description, replacing its placeholders with the selected person: the standard 1-credit wording, the combined enrichment-and-phone wording when `reveal_phone_number: true`, or the waterfall wording, followed by any switch line or standard-choice note above.
+**Ask one question.** Each time you ask or repeat it, include all of it again: the person, the reveal sentence, the exact question, and any switch line or standard-choice note (the note is required whenever the saved choice for a requested field is `"standard"`). If a reveal is included, say in one sentence which private data will be revealed, for example "This includes [name]'s personal email address." Then ask the matching exact confirmation required by the current `apollo_people_match` description, replacing its placeholders with the selected person: the standard 1-credit wording, the combined enrichment-and-phone wording when `reveal_phone_number: true`, or the waterfall wording, followed by any switch line or standard-choice note above.
 
 **Run only on a clear yes** to that question in the user's latest reply. "No", silence, or an unclear answer such as "maybe" or "what else?" is not approval; do not enrich, and ask again only if the user wants to continue. If the call returns an error or a plan or permission refusal, report it, say no credits were spent, and stop enriching: do not retry, do not work around it with another enrichment tool or one call per person, and do not offer or make contact writes or sequencing of unenriched records as a substitute. Enrichment and reveal approval does not approve a contact write or sequencing.
 
@@ -56,7 +56,7 @@ Show only returned and approved fields: name, title, company, location, profile 
 
 ## 4. Confirm Contact Writes
 
-If the user asks to save the lead, including in the original request, preview the exact fields and ask the question below in the same reply as the result; do not merely offer to ask it. Use `apollo_contacts_create` only after asking:
+If the user asks to save the lead, including in the original request, preview the exact fields and ask the question below in the same reply as the enrichment result; do not merely offer to ask it. Never ask it before enrichment has run or in the same message as the enrichment confirmation; a yes to saving does not approve enrichment. Use `apollo_contacts_create` only after asking:
 
 ```text
 This will create or update [N] Apollo contact records. Matching contacts may have the submitted fields overwritten, and that cannot be undone. Do you want me to make that contact write now?
