@@ -11,7 +11,7 @@ Establish a verified Apollo MCP connection, explain only the safeguards relevant
 
 ## 1. Discover
 
-Check whether an Apollo MCP server and the `apollo_users_api_profile` tool are available. Treat Apollo as available only if that tool, possibly with a client prefix, is in your actual tool list. If it is not, do not write out a tool call, invocation markup, or a tool result yourself, and do not say the connection works; say the tool is unavailable. If they are missing, direct the user to the current client's MCP connection settings. Provide these connection facts without inventing client-specific commands:
+Before any call, read your actual tool list. Treat Apollo as verifiable only if `apollo_users_api_profile`, possibly with a client prefix, is in it; this skill naming the tool does not make it available. If it is missing, make no tool calls at all, do not write out a tool call, invocation markup, or a tool result yourself, do not say the connection works, and use the matching row in section 3. If they are missing, direct the user to the current client's MCP connection settings. Provide these connection facts without inventing client-specific commands:
 
 - Server name: `apollo`
 - Endpoint: `https://mcp.apollo.io/mcp`
@@ -21,11 +21,11 @@ Never request, collect, display, or store credentials. Do not claim the connecti
 
 ## 2. Verify
 
-After the client reports a connection, call `apollo_users_api_profile` once with exactly `{"include_credit_usage": true}`. Its only documented inputs are `include_credit_usage` and `include_waterfall_capability`, both default `false`, and onboarding needs only the first. The call is free and read-only. Report only values from the real tool result:
+Only when the tool is in your tool list, call `apollo_users_api_profile` once with exactly `{"include_credit_usage": true}` (a boolean, not a string). Its only documented inputs are `include_credit_usage` and `include_waterfall_capability`, both default `false`, and onboarding needs only the first. The call is free and read-only. Report only values from the real tool result:
 
 - whether authentication succeeded,
 - the authenticated team or account label when returned and useful,
-- available credit balance when returned,
+- available credit balance when returned; if the result has no balance, say it was not returned,
 - any permission or plan limitation returned by Apollo.
 
 If verification fails, use section 3.
@@ -42,7 +42,7 @@ Say an error is not caused by Apollo only where the table says so. For anything 
 | Other Apollo tools listed, but not `apollo_users_api_profile` | Apollo lists tools per account and per granted access (this tool needs the `read_user_profile` OAuth scope), so the current connection may not include it. The exact cause is not established. | Say the connection is unverified; do not say Apollo is connected, and do not call another tool to test it. Disconnect and reconnect Apollo in the client and approve the requested access. If the tool is still missing, ask a workspace admin or Apollo support. |
 | `Authentication required. Please connect your Apollo account.`, or a code starting `AUTH.AUTHENTICATION.` (for example `AUTH.AUTHENTICATION.ACCESS_TOKEN_INVALID`: "invalid, expired or revoked"), or `MCP.AUTHORIZATION.TOOL_SCOPE_INSUFFICIENT` | Apollo received the request and rejected the sign-in or its permissions. This is an authentication state, not an Apollo outage. | Reconnect Apollo in the client and sign in again with OAuth. Never ask for an API key or token. |
 | `MCP.LIMIT.PLAN_LIMIT_REACHED` ("Apollo plan limit reached"), or a code starting `AUTH.AUTHORIZATION.` (for example `API_ACCESS_NOT_ENABLED`, `ENDPOINT_ACCESS_DENIED`, `IP_RESTRICTED`) | Apollo applied the account's plan, permission, or workspace policy. This is not an outage or a bug. | Explain the limitation in plain words, share an upgrade or help link only if the result contains one, and suggest a workspace admin. Do not suggest ways around the restriction. |
-| `MCP.VALIDATION.TOOL_ARGUMENTS_INVALID` or `MCP.VALIDATION.TOOL_NOT_FOUND` (JSON-RPC `-32602`) | The call you sent had the wrong arguments or tool name. The request caused it; it is not an Apollo outage. | Retry once with exactly the call in section 2. If it fails again, stop and report the code. |
+| `MCP.VALIDATION.TOOL_ARGUMENTS_INVALID` or `MCP.VALIDATION.TOOL_NOT_FOUND` (JSON-RPC `-32602`) | The call you sent had the wrong arguments or tool name. The request caused it; it is not an Apollo outage. | Retry once with the identical input `{"include_credit_usage": true}`; never drop, add, or change arguments (an empty `{}` is a different call). If it fails again, stop and report the code. |
 | `MCP.INTERNAL.UNEXPECTED_ERROR` (JSON-RPC `-32603`) or `Tool execution failed` | Apollo's server failed while handling the request. | Say the problem is on Apollo's side, suggest trying again in a few minutes, and if it continues, contacting Apollo support with the time and the code. Do not retry in a loop. |
 | A timeout, network, TLS, or DNS error, an HTTP status with no Apollo code, or any other error | The origin is not established; it could be the local network, a proxy, the client, or Apollo. | Say the cause is unknown. Suggest confirming the endpoint, trying again later, checking the client's MCP log, and asking IT if a network policy may block `mcp.apollo.io`. Do not suggest disabling or bypassing security controls. |
 
