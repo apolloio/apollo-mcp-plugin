@@ -163,6 +163,7 @@ Use `pivot_group_by` only for a requested cross-tab. Pass both dimensions as arr
 - For "my" data, use `filters: { user_ids: ["current"] }`.
 - For known Apollo user IDs, use `filters: { user_ids: ["<user_id>"] }`. `"current"` and user IDs can be combined in one array.
 - For team-wide data with no requested user, omit user filters.
+- There is no filter for one contact, account, or deal. If the user names one, first say plainly that the report cannot filter to a single contact, account, or deal, then offer a breakdown by `contact_id`, `account_id`, or `opportunity_id` instead of presenting a breakdown as the answer.
 - For a known subteam ID, use `filters: { team_ids: ["<subteam_id>"] }`.
 - For a sequence name, use `apollo_emailer_campaigns_search` to resolve the name to an ID, ask the user to choose if zero or multiple candidates remain, then use `filters: { emailer_campaign_ids: ["<id>"] }`.
 
