@@ -174,7 +174,7 @@ The link carries only the server URL (`https://mcp.apollo.io/mcp`, base64-encode
 
 ### Option C — Cursor marketplace plugin
 
-Apollo is listed in the Cursor marketplace: <https://cursor.com/marketplace/apollo-io>. The plugin manifest (`.cursor-plugin/plugin.json`) points at the same remote endpoint (`.mcp.json`) and ships the workflow skills from `skills/`: `prospect`, `enrich-lead`, `sequence-load`, `analytics` and `gtm-strategist`. In Cursor, the first four appear in the **Agent Decides** section, so the agent can use them on its own, and you can also run them with `/prospect`, `/enrich-lead`, and so on. `gtm-strategist` runs only when you type `/gtm-strategist`.
+Apollo is listed in the Cursor marketplace: <https://cursor.com/marketplace/apollo-io>. The plugin manifest (`.cursor-plugin/plugin.json`) points at the same remote endpoint (`.mcp.json`) and ships the workflow skills from `skills/`: `onboarding`, `prospect`, `enrich-lead`, `sequence-load`, `analytics` and `gtm-strategist`. In Cursor, the first five appear in the **Agent Decides** section, so the agent can use them on its own, and you can also run them with `/onboarding`, `/prospect`, `/enrich-lead`, and so on. `gtm-strategist` runs only when you type `/gtm-strategist`.
 
 ---
 
@@ -362,6 +362,7 @@ High-value skills that chain multiple Apollo tools into complete workflows:
 
 | Skill | What it does |
 |---|---|
+| `/apollo:onboarding` | Verify the Apollo MCP connection (read-only, no credits) and choose a safe workflow. |
 | `/apollo:enrich-lead` | Drop a name, LinkedIn URL, or email and get a full contact card with company context and next actions. |
 | `/apollo:prospect` | Describe your ICP in plain English and get a ranked table of enriched decision-makers. |
 | `/apollo:sequence-load` | Find leads, enrich them, dedupe, and bulk-add them to an Apollo sequence with a preview before enrollment. |
