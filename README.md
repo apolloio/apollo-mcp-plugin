@@ -356,6 +356,21 @@ If you installed the Claude Code / Cowork plugin, the same workflows are availab
 
 The remote server provides the underlying Apollo tools; the tools listed below are those **confirmed in this repository** through the bundled workflow skills. The full, authoritative tool set is provided by the remote server and may evolve independently of this document.
 
+### Portable skill source
+
+Each workflow is defined once in `skills/<id>/SKILL.md`: `onboarding`, `analytics`, `enrich-lead`, `prospect`, `sequence-load`, and `gtm-strategist`. The files use standard Agent Skills `name` and `description` frontmatter and plain Apollo tool names (for example `apollo_people_match`, not a client-prefixed name), so the same text works in any client that loads skills. Client-specific setup and slash commands belong in this README, not in the skill files.
+
+The skills are optional: Apollo MCP remains usable without them. Skill delivery differs by client, and a working MCP connection does not prove that the client installed or discovered these files. Check the skill names in the client's skill or plugin interface before relying on them.
+
+| Skill | Safety boundary |
+|---|---|
+| `onboarding` | Read-only connection check |
+| `analytics` | Read-only reporting |
+| `enrich-lead` | One informed enrichment-and-reveal approval; separate contact-write approval |
+| `prospect` | Search first; one informed enrichment-and-reveal approval; separate write approval |
+| `sequence-load` | One informed enrichment-and-reveal approval; separate write, enrollment (after prior-outreach and suppression checks), activation, and send approvals |
+| `gtm-strategist` | User-invoked planning; executes through the approvals above |
+
 ### Workflow skills (Claude Code / Cowork plugin)
 
 High-value skills that chain multiple Apollo tools into complete workflows:
@@ -370,15 +385,19 @@ High-value skills that chain multiple Apollo tools into complete workflows:
 
 ### Underlying Apollo tools referenced by the skills
 
-| Tool | Description | Data effect | Outreach / external action |
+| Tool | Description | Data effect | Credit / external effect |
 |---|---|---|---|
 | `apollo_mixed_people_api_search` | Search Apollo's people database by title, seniority, location, and company filters. | Reads | No |
-| `apollo_mixed_companies_search` | Search Apollo's organization database by industry, size, location, and keywords. | Reads | No |
-| `apollo_people_match` | Match and enrich a single person from available identifiers. | Reads / enriches | No |
-| `apollo_people_bulk_match` | Match and enrich multiple people in one call. | Reads / enriches | No |
-| `apollo_organizations_enrich` | Enrich a single organization. | Reads / enriches | No |
-| `apollo_organizations_bulk_enrich` | Enrich multiple organizations in one call. | Reads / enriches | No |
-| `apollo_contacts_create` | Create a contact in the Apollo workspace. | Changes Apollo data | No |
+| `apollo_mixed_companies_search` | Return full organization details for a structured company search. | Reads | **Yes - 1 credit when results are returned.** |
+| `apollo_organizations_lookup` | Find lightweight organization candidates and IDs by name, domain, or supported discovery filters. | Reads | No |
+| `apollo_users_api_profile` | Verify the authenticated Apollo user, credit balance, and waterfall capability. | Reads | No |
+| `apollo_people_match` | Match and enrich a single person from available identifiers. | Reads / enriches | **1 credit per match; reveals may add variable credits.** |
+| `apollo_people_bulk_match` | Match and enrich up to 10 people in one call. | Reads / enriches | **Up to 1 credit per match; reveals may add variable credits.** |
+| `apollo_webhook_result_show` | Poll an accepted asynchronous phone or waterfall enrichment request. | Reads | No |
+| `apollo_organizations_enrich` | Enrich a single organization. | Reads / enriches | **1 credit when found.** |
+| `apollo_contacts_create` | Create or update a contact in the Apollo workspace. | Changes Apollo data | No |
+| `apollo_contacts_bulk_create` | Create or update selected contacts in the Apollo workspace. | Changes Apollo data | No |
+| `apollo_contacts_search` | Resolve existing Apollo contact IDs for a reviewed membership change. | Reads | No |
 | `apollo_emailer_campaigns_search` | Find outreach sequences by name. | Reads | No |
 | `apollo_emailer_campaigns_add_contact_ids` | Add contacts to an outreach sequence. | Changes Apollo data | **Yes — may start outbound depending on sequence settings.** |
 | `apollo_emailer_campaigns_remove_or_stop_contact_ids` | Remove or stop contacts in an outreach sequence. | Changes Apollo data | Affects active outreach |
@@ -434,6 +453,8 @@ For Apollo.io's official privacy and security resources:
 | Authentication session expired | Re-authenticate (in Claude Code, run `/mcp` → **apollo** → authenticate). |
 | Server is not starting | Restart the client after adding/installing; confirm the endpoint URL is exactly `https://mcp.apollo.io/mcp`. |
 | Tools do not appear | Confirm the server is enabled and authenticated, and (for Copilot) that chat is in **Agent** mode. |
+| A skill does not appear | Confirm the client installed and discovered the skill files. MCP connectivity alone does not prove skill delivery. |
+| A skill reports a required tool is unavailable | Stop that workflow and compare the client's current Apollo tool list with the tool the skill names. Do not substitute a paid or state-changing tool. |
 | "Permission denied" on an action | Your Apollo.io account may lack the required permission for that action. |
 | Credits unavailable | Enrichment and some actions require Apollo credits; confirm your workspace has credits available. |
 | Client does not support Streamable HTTP | Use a client that supports the Streamable HTTP transport, or the generic config in [Generic MCP Client Configuration](#generic-mcp-client-configuration). |
@@ -472,8 +493,18 @@ Repository layout:
 | `gemini-extension.json` | Gemini CLI extension manifest. |
 | `.antigravity-plugin/`, `mcp_config.json` | Antigravity plugin manifest and its remote MCP server definition. |
 | `glama.json` | Glama MCP directory metadata. |
-| `skills/` | Workflow skills: `prospect`, `enrich-lead`, `sequence-load`, `analytics`. |
+| `skills/` | Portable workflow skills: `onboarding`, `analytics`, `enrich-lead`, `prospect`, `sequence-load`, `gtm-strategist`. |
+| `scripts/validate-skills.mjs` | Dependency-free skill and manifest check, run in CI. |
 | `.github/workflows/publish-mcp.yml` | CI that publishes `server.json` to the MCP Registry. |
+
+### Validating skills and manifests
+
+```bash
+node --test scripts/validate-skills.test.mjs
+node scripts/validate-skills.mjs
+```
+
+The check discovers every `skills/*/SKILL.md`, confirms its `name` matches the directory, rejects client-prefixed tool names (`mcp__...`) and the unsupported `run_dedupe` parameter, and confirms every plugin manifest version matches `server.json`.
 
 ### Validating `server.json`
 
