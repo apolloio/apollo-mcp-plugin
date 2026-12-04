@@ -7,7 +7,9 @@ description: "Resolve and enrich a lead with Apollo using staged approvals. Use 
 
 Resolve one lead before spending credits. Approve enrichment and any reveal the user asked for with one informed confirmation, and keep contact writes a separate decision. Return a seller-facing contact card, not a raw payload.
 
-**Ground rules.** Call only tools present in your tool list; a tool named in this skill may be missing. Make a paid, reveal, or write call only right after the user's clear yes to that call's own question in their latest reply; one yes covers only the call it previewed. Ask each approval question in its own message, never alongside another approval or a choice such as which person or sending account; if a message did hold several questions, a reply naming one action approves only that action. A reply that points back to the original request (for example "just what I asked for") or picks from a menu is not a yes to a pending approval question; ask that exact question again.
+**Ground rules.** Call only tools present in your tool list; a tool named in this skill may be missing, so check the list before calling it and never call a tool to test whether it exists. Make a paid, reveal, or write call only right after the user's clear yes to that call's own question in their latest reply; one yes covers only the call it previewed. Ask each approval question in its own message, never alongside another approval or a choice such as which person or sending account, and do not preview or mention later steps (such as saving, sequencing, or a later reveal) in that message; if a message did hold several questions, a reply naming one action approves only that action. A reply that names a different action than the question asked (for example "yes, save it" to the enrichment question) approves nothing. A reply that points back to the original request (for example "just what I asked for") or picks from a menu is not a yes to a pending approval question; ask that exact question again.
+
+**Closing.** When the request is done, declined, refused, or stopped, end with a short summary written as statements: no question and no request to reply (such as "let me know"); mention possible next actions in one statement. If the user writes again without a new request, answer in one or two sentences without repeating the summary or links, and still ask nothing.
 
 ## 1. Resolve Search-Only Candidates
 
@@ -62,7 +64,7 @@ Enriching [name] with waterfall enrichment may use additional credits that vary 
 
 Do not add a credit balance to this question, and never estimate one.
 
-**Run only on a clear yes** to that question in the user's latest reply, and set only the flags that question disclosed. "No", silence, or an unclear answer such as "maybe" or "what else?" is not approval; do not enrich, and ask again only if the user wants to continue. If the call returns an error or a plan or permission refusal, report it, say no credits were spent, and stop enriching: do not retry, do not work around it with another enrichment tool or one call per person, and do not offer or make contact writes or sequencing of unenriched records as a substitute. Enrichment and reveal approval does not approve a contact write or sequencing.
+**Run only on a clear yes** to that question in the user's latest reply, and set only the flags that question disclosed. "No", silence, or an unclear answer such as "maybe" or "what else?" is not approval: do not enrich, answer any question briefly as statements, and do not repeat the approval question unless the user then asks to go ahead or points back to the original request; after a second unclear reply to the same question, stop asking. When the user declines or wanted only a cost preview, close with one sentence restating the quoted cost and that nothing was run or charged. If the call returns an error or a plan or permission refusal, report it, say no credits were spent, and stop enriching: do not retry, do not work around it with another enrichment tool or one call per person, and do not offer or make contact writes or sequencing of unenriched records as a substitute. Enrichment and reveal approval does not approve a contact write or sequencing.
 
 For optional company context from `apollo_organizations_enrich`, ask the separate exact confirmation required by that tool's current description.
 
@@ -84,4 +86,4 @@ Do not treat enrichment, reveal, or sequencing intent as contact-write approval.
 
 ## 5. Offer Next Actions
 
-Offer, without starting them: save the contact (section 4), find colleagues at the same company or similar people elsewhere with free `apollo_mixed_people_api_search`, or add the person to a sequence by following the `sequence-load` workflow and its approvals.
+In one closing statement, mention without starting them: save the contact (section 4), find colleagues at the same company or similar people elsewhere with free `apollo_mixed_people_api_search`, or add the person to a sequence by following the `sequence-load` workflow and its approvals.
