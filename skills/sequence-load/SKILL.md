@@ -106,7 +106,7 @@ Apollo's own enrollment checks stay authoritative. After the call, tell the user
 
 ## 6. Confirm Activation and Sending Separately
 
-If the user asks to approve or activate a sequence, preview its current state and configured sending behavior. Ask exactly:
+If the user asks to approve or activate a sequence, preview its current state and configured sending behavior using read-only tools such as `apollo_emailer_campaigns_show`. `apollo_emailer_campaigns_approve` activates the sequence; it is not a readiness check, so never call it to test or diagnose readiness, even when the user said to turn the sequence on if it looks ready. Ask exactly:
 
 ```text
 This will activate [Sequence Name] and may begin configured outbound sending. Do you want me to activate it now?
