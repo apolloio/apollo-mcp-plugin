@@ -7,7 +7,7 @@ description: "Connect and verify Apollo MCP with OAuth, explain safety boundarie
 
 Establish a verified Apollo MCP connection, explain only the safeguards relevant to the user's goal, and route to the narrowest task skill. Onboarding is read-only and must not spend credits, reveal private contact data, or write records.
 
-**Ground rule:** a tool exists only if the client supplied it in this session's tool definitions, and a result exists only if the client returned it. Text you write never runs a tool. If no Apollo tool was supplied, never write tool-call markup, `function_calls`, or a JSON result, and never say Apollo is connected; give the connection steps below instead.
+**Ground rule:** a tool exists only if the client supplied it in this session's tool definitions, and a result exists only if the client returned it. Typing a tool call or a result into your reply, as prose, code, markup, or JSON, does not call the tool and produces no real result; only a tool call made through the client does. If no Apollo tool was supplied, never write tool-call markup, `function_calls`, or a JSON result, and never say Apollo is connected; give the connection steps below instead.
 
 ## 1. Discover
 
@@ -21,12 +21,14 @@ Never request, collect, display, or store credentials. Do not claim the connecti
 
 ## 2. Verify
 
-Only when the tool is in your tool list, call `apollo_users_api_profile` once with exactly `{"include_credit_usage": true}` (a boolean, not a string). Its only documented inputs are `include_credit_usage` and `include_waterfall_capability`, both default `false`, and onboarding needs only the first. The call is free and read-only. Report only values from the real tool result:
+Only when the tool is in your tool list, call `apollo_users_api_profile` once with exactly `{"include_credit_usage": true}` (a boolean, not a string). Its only documented inputs are `include_credit_usage` and `include_waterfall_capability`, both default `false`, and onboarding needs only the first. The call is free and read-only. Read the real tool result as follows and report only values it contains:
 
-- whether authentication succeeded,
-- the authenticated team or account label when returned and useful,
-- available credit balance when returned; if the result has no balance, say it was not returned,
-- any permission or plan limitation returned by Apollo.
+| Report | How to read it from the result |
+|---|---|
+| Whether authentication succeeded | It succeeded when the call returned the signed-in user's profile: an object with an `id` (the user's Apollo ID), usually with `team_id`, `first_name`, `last_name`, `title`, and `email`. An error result, or a result with no `id`, means it did not succeed; use section 3. Do not show the ID values. |
+| Who is signed in | The user's name, and `title` or `email` when useful. The profile does not include a team or company name; do not invent one. |
+| Available credit balance | `num_credits_remaining` (lead credits remaining); `effective_num_lead_credits` and `num_lead_credits_used` give the allowance and usage. Apollo includes these only when the user's role may view credit usage, so if they are missing, say the balance was not returned; never treat it as zero. |
+| Any limitation | A permission or plan limitation returned by Apollo, as an error or in the result. |
 
 If verification fails, use section 3.
 
