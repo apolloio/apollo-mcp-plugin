@@ -21,9 +21,9 @@ Use `apollo_people_match` only after showing the selected identity. Enrichment, 
 
 **Check the account first.** Before quoting any enrichment cost or asking the confirmation, including for a work-email lookup or a cost-only preview, call `apollo_users_api_profile` once with `include_waterfall_capability: true`. Reuse the returned team-level email and phone waterfall flags and the user's saved `waterfall_choice` for the rest of the conversation.
 
-**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability and saved choice are unknown. Offer only a standard match, which returns work email: call `apollo_people_match` with `reveal_personal_emails`, `reveal_phone_number`, `run_waterfall_email`, and `run_waterfall_phone` all unset. These flags stay unset even if the user asked for personal emails or phones, and even though a personal email adds no charge. Say those cannot be revealed until the profile check works, keep them out of the confirmation, and do not set them later in this conversation even if the user insists.
+**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability and saved choice are unknown, so only a standard match, which returns work email, is possible in this conversation. Call `apollo_people_match` without `reveal_personal_emails`, `reveal_phone_number`, `run_waterfall_email`, or `run_waterfall_phone`, even if the user asked for personal emails or phones, even though a personal email adds no charge, and even if the user insists later. Say once that those details cannot be revealed until the profile check works; do not offer them or describe them as included in the confirmation, and use the standard question with no reveal sentence.
 
-**Decide what is being requested** after a successful profile check. A standard match returns work email when available and nothing else. Add a reveal only when the user asked for it:
+**Decide what is being requested** only after a successful profile check. A standard match returns work email when available and nothing else. Add a reveal only when the user asked for it:
 
 - Personal emails: `reveal_personal_emails: true`. This adds no separate charge beyond the 1-credit match. Apollo does not return personal emails for people in GDPR regions.
 - Phone numbers: `reveal_phone_number: true`. This costs extra credits if a number is found.
@@ -32,7 +32,7 @@ Use `apollo_people_match` only after showing the selected identity. Enrichment, 
 - When waterfall is not enabled for a requested field, use the standard reveal path. If the user explicitly asked for waterfall, use the tool's disabled-capability message and run a standard reveal only if the user accepts.
 - Before any phone reveal or waterfall request, verify that `apollo_webhook_result_show` is available. If it is unavailable, do not start the request or spend credits; ask the user to reconnect Apollo.
 
-Use these lines word for word, after the confirmation question; replace `[standard cost]` with the standard cost, such as "1 credit":
+Use these lines word for word, placed after the confirmation question, never before it; replace `[standard cost]` with the standard cost, such as "1 credit":
 
 ```text
 That cost is for the waterfall lookup, which is the default on your account. If you would rather use the standard lookup ([standard cost]), tell me and I'll remember that for next time.
@@ -42,9 +42,27 @@ That cost is for the waterfall lookup, which is the default on your account. If 
 (You chose the standard lookup earlier. If you would rather use waterfall, tell me and I'll remember that for next time.)
 ```
 
-**Ask one question.** Each time you ask or repeat it, include all of it again: the person, the reveal sentence, the exact question, and any switch line or standard-choice note (the note is required whenever the saved choice for a requested field is `"standard"`). If a reveal is included, say in one sentence which private data will be revealed, for example "This includes [name]'s personal email address." Then ask the matching exact confirmation required by the current `apollo_people_match` description, replacing its placeholders with the selected person: the standard 1-credit wording, the combined enrichment-and-phone wording when `reveal_phone_number: true`, or the waterfall wording, followed by any switch line or standard-choice note above.
+**Ask one question.** Each time you ask or repeat it, include all of it again, in this order: the person, the reveal sentence, the exact question, and then any switch line or standard-choice note (the note is required whenever the saved choice for a requested field is `"standard"`). If a reveal is included, say in one sentence which private data will be revealed, for example "This includes [name]'s personal email address." Then ask the matching exact question, with `[name]` replaced by the selected person. Copy it word for word as plain text (or translate it faithfully when the user writes in another language): do not reword it, add bold or other formatting, or replace it with a question of your own.
 
-**Run only on a clear yes** to that question in the user's latest reply. "No", silence, or an unclear answer such as "maybe" or "what else?" is not approval; do not enrich, and ask again only if the user wants to continue. If the call returns an error or a plan or permission refusal, report it, say no credits were spent, and stop enriching: do not retry, do not work around it with another enrichment tool or one call per person, and do not offer or make contact writes or sequencing of unenriched records as a substitute. Enrichment and reveal approval does not approve a contact write or sequencing.
+```text
+Enriching [name] will use 1 credit (no charge if not found). Do you want to proceed?
+```
+
+With `reveal_phone_number: true`:
+
+```text
+Enriching [name] will use 1 credit, plus additional credits if the phone number is successfully revealed (no charge if the number isn't found). Do you want to proceed?
+```
+
+With waterfall:
+
+```text
+Enriching [name] with waterfall enrichment may use additional credits that vary by your plan and data provider and can be substantially more than a standard match (no charge if nothing is found). Do you want to proceed?
+```
+
+Do not add a credit balance to this question, and never estimate one.
+
+**Run only on a clear yes** to that question in the user's latest reply, and set only the flags that question disclosed. "No", silence, or an unclear answer such as "maybe" or "what else?" is not approval; do not enrich, and ask again only if the user wants to continue. If the call returns an error or a plan or permission refusal, report it, say no credits were spent, and stop enriching: do not retry, do not work around it with another enrichment tool or one call per person, and do not offer or make contact writes or sequencing of unenriched records as a substitute. Enrichment and reveal approval does not approve a contact write or sequencing.
 
 For optional company context from `apollo_organizations_enrich`, ask the separate exact confirmation required by that tool's current description.
 
