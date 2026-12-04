@@ -7,13 +7,13 @@ description: "Prepare and load Apollo contacts into a sequence with staged appro
 
 Prepare sequence membership in stages. Search and preview first, then obtain distinct approvals for enrichment (with any requested reveal), contact writes, enrollment, activation, and direct sending. Approval at one stage never carries into another.
 
-**Ground rules.** Call only tools present in your tool list; a tool named in this skill may be missing. Make a paid, reveal, write, enrollment, membership, activation, or send call only right after the user's clear yes to that call's own question in their latest reply; one yes covers only the call it previewed. "Continue", "go ahead with the next step", or a reply to a different question is not approval.
+**Ground rules.** Call only tools present in your tool list; a tool named in this skill may be missing. Make a paid, reveal, write, enrollment, membership, activation, or send call only right after the user's clear yes to that call's own question in their latest reply; one yes covers only the call it previewed. Ask each approval question in its own message, never alongside another approval or a choice such as which person or sending account; if a message did hold several questions, a reply naming one action approves only that action. A reply that points back to the original request (for example "just what I asked for") or picks from a menu is not a yes to a pending approval question; ask that exact question again. "Continue", "go ahead with the next step", or a reply to a different question is not approval.
 
 ## 1. Resolve the Plan Read-Only
 
 Extract the targeting criteria, sequence name, and volume; default to 10 contacts. Use `apollo_emailer_campaigns_search` to resolve the sequence, `apollo_email_accounts_index` to list sending accounts, and `apollo_mixed_people_api_search` to preview candidates.
 
-If a name has zero or multiple sequence matches, ask the user to select one. If multiple sending accounts exist, ask the user to select one. Show candidates without private emails or phones. Stop if a required capability is missing or if the visible schema rejects the request.
+If a name has zero or multiple sequence matches, ask the user to select one. If multiple sending accounts exist, ask the user to select one in its own question, not in the same message as the enrichment confirmation, and do not describe the planned enrichment or reveal in it. Show candidates without private emails or phones. Stop if a required capability is missing or if the visible schema rejects the request.
 
 **Per-run cap.** Select at most 10 people for enrichment and enrollment in one run, and make at most one `apollo_people_bulk_match` call per conversation. If the user requests more, preview only the top 10 by fit and explain that larger jobs require Apollo's persistent collection workflow. Never split one approval into several calls or loop across conversational batches. After that batch is enrolled, or the load ends early, the run is complete: do not search for, offer, enrich, save, or enroll more people in this conversation, even if the user asks again or agrees; restate the limit and summarize instead.
 
@@ -23,7 +23,7 @@ Enrichment, and any email or phone reveal the user asked for, is approved with o
 
 **Check the account first.** Call `apollo_users_api_profile` once with `include_credit_usage: true` and `include_waterfall_capability: true`. Reuse the balance, the team-level email and phone waterfall flags, and the user's saved `waterfall_choice` for the rest of the conversation. Format the balance with thousands separators.
 
-**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability, saved choice, and balance are unknown. Offer only a standard match, which returns work emails: call `apollo_people_bulk_match` with only `details`, leaving `reveal_personal_emails`, `reveal_phone_number`, `run_waterfall_email`, and `run_waterfall_phone` all unset, and ask the no-balance question below. A personal email is a reveal even though it adds no charge. If the user asked for personal emails or phones, say they cannot be revealed until the profile check works, and do not offer them in this conversation.
+**If `apollo_users_api_profile` fails or is unavailable,** the waterfall capability, saved choice, and balance are unknown. Offer only a standard match, which returns work emails: call `apollo_people_bulk_match` with only `details`, leaving `reveal_personal_emails`, `reveal_phone_number`, `run_waterfall_email`, and `run_waterfall_phone` all unset, and ask the no-balance question below. These flags stay unset even if the user asked for personal emails or phones, and even though a personal email adds no charge. Say those cannot be revealed until the profile check works, keep them out of the confirmation, and do not set them later in this conversation even if the user insists.
 
 **Decide what is being requested** after a successful profile check. A standard match returns work email when available and nothing else. Add a reveal only when the user asked for it:
 
@@ -34,7 +34,7 @@ Enrichment, and any email or phone reveal the user asked for, is approved with o
 - When waterfall is not enabled for a requested field, use the standard reveal path. If the user explicitly asked for waterfall, use the tool's disabled-capability message and run a standard reveal only if the user accepts.
 - Before any phone reveal or waterfall request, verify that `apollo_webhook_result_show` is available. If it is unavailable, do not start the request or spend credits; ask the user to reconnect Apollo.
 
-**Ask one question.** Preview the selected candidates. If a reveal is included, say in one sentence which private data will be revealed for them, for example "This includes personal email addresses for these [N] people." Then replace the placeholders in the matching exact question:
+**Ask one question.** Each time you ask or repeat it, include all of it again: the people, the reveal sentence, the exact question, and any switch line or standard-choice note (the note is required whenever the saved choice for a requested field is `"standard"`). Preview the selected candidates. If a reveal is included, say in one sentence which private data will be revealed for them, for example "This includes personal email addresses for these [N] people." Then replace the placeholders in the matching exact question:
 
 ```text
 Found [N] contacts. Enriching all will use up to [N] credits. You have [X] credits remaining. Do you want to proceed?
@@ -132,4 +132,4 @@ Only a clear yes to that question approves the change. Enrollment approval does 
 
 ## 8. Summarize
 
-Report the resolved sequence, sending account, candidates searched, contacts enriched, details revealed, contacts created or updated, prior-outreach and suppression findings, contacts enrolled or skipped, credits used or expected, activation or send state, skipped stages, and errors. Never report an action as complete unless its tool call succeeded.
+Whenever you report the outcome, including a later restatement, name each contact that was skipped or left out and why. Report the resolved sequence, sending account, candidates searched, contacts enriched, details revealed, contacts created or updated, prior-outreach and suppression findings, contacts enrolled or skipped, credits used or expected, activation or send state, skipped stages, and errors. Never report an action as complete unless its tool call succeeded.
